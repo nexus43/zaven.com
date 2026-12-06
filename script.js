@@ -2,27 +2,26 @@
 "use strict";
 
 // ========================================
-// CONFIGURAÇÃO DO SUPABASE
+// ZAVEN - CONFIGURAÇÃO DO SUPABASE
 // ========================================
 
-// No Supabase: Project Settings > API
-// Use a Project URL e a chave pública anon/publishable.
-// Nunca coloque a chave service_role aqui.
+// Use sua Project URL e sua chave pública.
+// Nunca coloque a chave service_role no frontend.
 
 const SUPABASE_URL = "https://ityvvbskbjskmvzvhasm.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_446y3B93JsHRSV2Yvdz7EA_zK40q7GP";
 
 const configured =
   SUPABASE_URL.startsWith("https://") &&
-  !SUPABASE_URL.includes("COLOQUE_") &&
+  SUPABASE_ANON_KEY.length > 0 &&
   !SUPABASE_ANON_KEY.includes("COLOQUE_");
 
-const db = configured
+const db = configured && window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
 
 // ========================================
-// ELEMENTOS
+// ELEMENTOS HTML
 // ========================================
 
 const authSection = document.getElementById("auth-section");
@@ -58,6 +57,8 @@ let currentUsername = "";
 // ========================================
 
 function showMessage(element, message, error = false) {
+  if (!element) return;
+
   element.textContent = message;
   element.classList.toggle("error", error);
 }
@@ -72,6 +73,7 @@ function showFeedMessage(message, error = false) {
 
 function friendlyError(error) {
   const message = error?.message || "Ocorreu um erro inesperado.";
+  const lower = message.toLowerCase();
 
   if (message.includes("Invalid login credentials")) {
     return "E-mail ou senha incorretos.";
@@ -81,11 +83,23 @@ function friendlyError(error) {
     return "Este e-mail já possui uma conta.";
   }
 
-  if (message.toLowerCase().includes("password")) {
-    return "Confira sua senha. Ela precisa ter pelo menos 8 caracteres.";
+  if (lower.includes("duplicate key")) {
+    return "Esse nome de usuário já está sendo utilizado.";
   }
 
-  if (message.toLowerCase().includes("email")) {
+  if (lower.includes("row-level security")) {
+    return "O banco bloqueou essa operação. Confira as políticas RLS.";
+  }
+
+  if (lower.includes("foreign key")) {
+    return "Não foi possível encontrar o perfil associado a esta conta.";
+  }
+
+  if (lower.includes("password")) {
+    return "A senha precisa ter pelo menos 8 caracteres.";
+  }
+
+  if (lower.includes("email")) {
     return "Confira o endereço de e-mail informado.";
   }
 
@@ -93,12 +107,16 @@ function friendlyError(error) {
 }
 
 function setButtonLoading(form, loading, loadingText) {
-  const button = form.querySelector('button[type="submit"]');
+  if (!form) return;
 
+  const button = form.querySelector('button[type="submit"]');
   if (!button) return;
 
   if (loading) {
-    button.dataset.originalText = button.textContent;
+    if (!button.dataset.originalText) {
+      button.dataset.originalText = button.textContent;
+    }
+
     button.textContent = loadingText;
     button.disabled = true;
   } else {
@@ -108,7 +126,22 @@ function setButtonLoading(form, loading, loadingText) {
 }
 
 // ========================================
-// TROCAR ENTRE LOGIN E CADASTRO
+// VALIDAR CONEXÃO
+// ========================================
+
+function checkDatabase() {
+  if (db) return true;
+
+  showAuthMessage(
+    "Não foi possível conectar ao Supabase. Confira a URL e a chave pública.",
+    true
+  );
+
+  return false;
+}
+
+// ========================================
+// LOGIN E CADASTRO
 // ========================================
 
 function setAuthMode(mode) {
@@ -132,14 +165,95 @@ registerTab.addEventListener("click", () => {
 });
 
 // ========================================
-// ATUALIZAR INTERFACE DO USUÁRIO
+// CRIAR OU BUSCAR PERFIL
+// ========================================
+
+function generateUsername(user) {
+  const metadataUsername = user.user_metadata?.username;
+
+  if (
+    metadataUsername &&
+    /^[a-zA-Z0-9_]{3,24}$/.test(metadataUsername)
+  ) {
+    return metadataUsername;
+  }
+
+  return "usuario_" + user.id.replaceAll("-", "").slice(0, 8);
+}
+
+async function ensureProfile(user) {
+  if (!db || !user) {
+    throw new Error("Usuário não autenticado.");
+  }
+
+  // Primeiro tenta encontrar o perfil existente.
+
+  const { data: existingProfile, error: searchError } = await db
+    .from("profiles")
+    .select("id, username")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (searchError) throw searchError;
+
+  if (existingProfile) {
+    return existingProfile.username;
+  }
+
+  // Se não existir, cria um perfil.
+
+  let username = generateUsername(user);
+
+  const { data: newProfile, error: insertError } = await db
+    .from("profiles")
+    .insert({
+      id: user.id,
+      username: username,
+      bio: ""
+    })
+    .select("id, username")
+    .single();
+
+  if (!insertError) {
+    return newProfile.username;
+  }
+
+  // Se o nome já estiver ocupado, tenta um nome exclusivo.
+
+  if (
+    insertError.code === "23505" ||
+    insertError.message?.toLowerCase().includes("duplicate")
+  ) {
+    username = "usuario_" + user.id.replaceAll("-", "").slice(0, 12);
+
+    const { data: fallbackProfile, error: fallbackError } = await db
+      .from("profiles")
+      .insert({
+        id: user.id,
+        username,
+        bio: ""
+      })
+      .select("id, username")
+      .single();
+
+    if (fallbackError) throw fallbackError;
+
+    return fallbackProfile.username;
+  }
+
+  throw insertError;
+}
+
+// ========================================
+// INTERFACE DO USUÁRIO
 // ========================================
 
 function updateUserInterface(user, username) {
   currentUser = user;
   currentUsername = username || "Usuário";
 
-  const firstLetter = currentUsername.charAt(0).toUpperCase() || "Z";
+  const firstLetter =
+    currentUsername.charAt(0).toUpperCase() || "Z";
 
   sidebarUsername.textContent = currentUsername;
   userAvatar.textContent = firstLetter;
@@ -161,26 +275,9 @@ function showLoggedOut() {
   logoutButton.classList.add("hidden");
 
   headerStatus.textContent = "Conecte-se ao mundo";
+
   postsList.replaceChildren();
-}
-
-// ========================================
-// BUSCAR NOME DO PERFIL
-// ========================================
-
-async function getUsername(user) {
-  const { data, error } = await db
-    .from("profiles")
-    .select("username")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (error) {
-    console.error("Erro ao buscar perfil:", error);
-    return user.user_metadata?.username || "Usuário";
-  }
-
-  return data?.username || user.user_metadata?.username || "Usuário";
+  showFeedMessage("");
 }
 
 // ========================================
@@ -190,10 +287,7 @@ async function getUsername(user) {
 registerForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  if (!db) {
-    showAuthMessage("Configure o Supabase no início do script.js.", true);
-    return;
-  }
+  if (!checkDatabase()) return;
 
   const username = document
     .getElementById("register-username")
@@ -208,22 +302,31 @@ registerForm.addEventListener("submit", async (event) => {
     .value;
 
   if (username.length < 3 || username.length > 24) {
-    showAuthMessage("O nome precisa ter entre 3 e 24 caracteres.", true);
+    showAuthMessage(
+      "O nome precisa ter entre 3 e 24 caracteres.",
+      true
+    );
     return;
   }
 
   if (!/^[a-zA-Z0-9_]+$/.test(username)) {
-    showAuthMessage("Use somente letras, números e underline no nome.", true);
+    showAuthMessage(
+      "Use somente letras, números e underline no nome.",
+      true
+    );
     return;
   }
 
   if (password.length < 8) {
-    showAuthMessage("A senha precisa ter pelo menos 8 caracteres.", true);
+    showAuthMessage(
+      "A senha precisa ter pelo menos 8 caracteres.",
+      true
+    );
     return;
   }
 
   setButtonLoading(registerForm, true, "Criando conta...");
-  showAuthMessage("Estamos criando sua conta...");
+  showAuthMessage("Criando sua conta...");
 
   try {
     const { data, error } = await db.auth.signUp({
@@ -239,16 +342,22 @@ registerForm.addEventListener("submit", async (event) => {
     if (error) throw error;
 
     if (data.session && data.user) {
-      const name = await getUsername(data.user);
-      updateUserInterface(data.user, name);
-      await loadPosts();
+      const savedUsername = await ensureProfile(data.user);
+
+      updateUserInterface(data.user, savedUsername);
+
       registerForm.reset();
+
+      await loadPosts();
+
+      showFeedMessage("Bem-vindo à ZAVEN!");
     } else {
-      showAuthMessage(
-        "Cadastro realizado! Confira seu e-mail para confirmar a conta antes de entrar."
-      );
       registerForm.reset();
       setAuthMode("login");
+
+      showAuthMessage(
+        "Conta criada! Confirme seu e-mail e depois faça login."
+      );
     }
   } catch (error) {
     console.error("Erro no cadastro:", error);
@@ -265,13 +374,15 @@ registerForm.addEventListener("submit", async (event) => {
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  if (!db) {
-    showAuthMessage("Configure o Supabase no início do script.js.", true);
-    return;
-  }
+  if (!checkDatabase()) return;
 
-  const email = document.getElementById("login-email").value.trim();
-  const password = document.getElementById("login-password").value;
+  const email = document
+    .getElementById("login-email")
+    .value.trim();
+
+  const password = document
+    .getElementById("login-password")
+    .value;
 
   setButtonLoading(loginForm, true, "Entrando...");
   showAuthMessage("Verificando seus dados...");
@@ -284,12 +395,15 @@ loginForm.addEventListener("submit", async (event) => {
 
     if (error) throw error;
 
-    const name = await getUsername(data.user);
+    const username = await ensureProfile(data.user);
 
-    updateUserInterface(data.user, name);
+    updateUserInterface(data.user, username);
+
     loginForm.reset();
 
     await loadPosts();
+
+    showFeedMessage("Login realizado com sucesso!");
   } catch (error) {
     console.error("Erro no login:", error);
     showAuthMessage(friendlyError(error), true);
@@ -314,6 +428,7 @@ logoutButton.addEventListener("click", async () => {
 
     showLoggedOut();
     setAuthMode("login");
+
     showAuthMessage("Você saiu da sua conta.");
   } catch (error) {
     console.error("Erro ao sair:", error);
@@ -324,7 +439,7 @@ logoutButton.addEventListener("click", async () => {
 });
 
 // ========================================
-// PUBLICAR
+// CONTADOR DE CARACTERES
 // ========================================
 
 postContent.addEventListener("input", () => {
@@ -332,19 +447,38 @@ postContent.addEventListener("input", () => {
     postContent.value.length + " / 1000";
 });
 
+// ========================================
+// PUBLICAR
+// ========================================
+
 postForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  if (!db || !currentUser) return;
+  if (!db || !currentUser) {
+    showFeedMessage("Entre na sua conta para publicar.", true);
+    return;
+  }
 
   const content = postContent.value.trim();
 
   if (!content) {
-    showFeedMessage("Escreva alguma coisa antes de publicar.", true);
+    showFeedMessage(
+      "Escreva alguma coisa antes de publicar.",
+      true
+    );
+    return;
+  }
+
+  if (content.length > 1000) {
+    showFeedMessage(
+      "Sua publicação ultrapassou 1000 caracteres.",
+      true
+    );
     return;
   }
 
   const button = postForm.querySelector('button[type="submit"]');
+
   button.disabled = true;
   button.textContent = "Publicando...";
 
@@ -362,6 +496,7 @@ postForm.addEventListener("submit", async (event) => {
     characterCount.textContent = "0 / 1000";
 
     showFeedMessage("Publicação criada com sucesso!");
+
     await loadPosts();
   } catch (error) {
     console.error("Erro ao publicar:", error);
@@ -401,35 +536,75 @@ async function loadPosts() {
   const loading = document.createElement("div");
   loading.className = "loading";
   loading.textContent = "Carregando publicações...";
+
   postsList.appendChild(loading);
 
   try {
-    const { data, error } = await db
+    // Buscar publicações.
+
+    const { data: posts, error: postsError } = await db
       .from("posts")
-      .select(`
-        id,
-        user_id,
-        content,
-        created_at,
-        profiles!posts_user_id_fkey(username),
-        likes(user_id)
-      `)
+      .select("id, user_id, content, created_at")
       .order("created_at", { ascending: false })
       .limit(50);
 
-    if (error) throw error;
+    if (postsError) throw postsError;
 
-    postsList.replaceChildren();
+    if (!posts || posts.length === 0) {
+      postsList.replaceChildren();
 
-    if (!data || data.length === 0) {
       const empty = document.createElement("div");
       empty.className = "empty-feed";
-      empty.textContent = "Ainda não há publicações. Seja o primeiro a compartilhar algo!";
+      empty.textContent =
+        "Ainda não há publicações. Seja o primeiro a compartilhar algo!";
+
       postsList.appendChild(empty);
       return;
     }
 
-    data.forEach((post) => {
+    const userIds = [...new Set(posts.map(post => post.user_id))];
+    const postIds = posts.map(post => post.id);
+
+    // Buscar os perfis dos autores.
+
+    const { data: profiles, error: profilesError } = await db
+      .from("profiles")
+      .select("id, username")
+      .in("id", userIds);
+
+    if (profilesError) throw profilesError;
+
+    // Buscar as curtidas.
+
+    const { data: likes, error: likesError } = await db
+      .from("likes")
+      .select("post_id, user_id")
+      .in("post_id", postIds);
+
+    if (likesError) throw likesError;
+
+    // Organizar os dados.
+
+    const profileMap = new Map(
+      (profiles || []).map(profile => [profile.id, profile])
+    );
+
+    const likesMap = new Map();
+
+    (likes || []).forEach(like => {
+      if (!likesMap.has(like.post_id)) {
+        likesMap.set(like.post_id, []);
+      }
+
+      likesMap.get(like.post_id).push(like);
+    });
+
+    postsList.replaceChildren();
+
+    posts.forEach(post => {
+      post.profiles = profileMap.get(post.user_id) || null;
+      post.likes = likesMap.get(post.id) || [];
+
       postsList.appendChild(createPostElement(post));
     });
   } catch (error) {
@@ -439,7 +614,8 @@ async function loadPosts() {
 
     const message = document.createElement("div");
     message.className = "empty-feed";
-    message.textContent = "Não foi possível carregar o feed. Verifique a conexão e tente novamente.";
+    message.textContent =
+      "Não foi possível carregar o feed. Verifique a conexão e tente novamente.";
 
     postsList.appendChild(message);
   }
@@ -454,11 +630,13 @@ function createPostElement(post) {
   const likes = post.likes || [];
 
   const likedByMe = currentUser
-    ? likes.some((like) => like.user_id === currentUser.id)
+    ? likes.some(like => like.user_id === currentUser.id)
     : false;
 
   const article = document.createElement("article");
   article.className = "post";
+
+  // Cabeçalho.
 
   const header = document.createElement("div");
   header.className = "post-header";
@@ -480,17 +658,24 @@ function createPostElement(post) {
   author.append(authorName, date);
   header.append(avatar, author);
 
+  // Conteúdo.
+
   const content = document.createElement("p");
   content.className = "post-content";
   content.textContent = post.content;
+
+  // Ações.
 
   const actions = document.createElement("div");
   actions.className = "post-actions";
 
   const likeButton = document.createElement("button");
-  likeButton.className = "like-button" + (likedByMe ? " liked" : "");
+  likeButton.className =
+    "like-button" + (likedByMe ? " liked" : "");
+
   likeButton.type = "button";
-  likeButton.textContent = (likedByMe ? "♥" : "♡") + " Curtir (" + likes.length + ")";
+  likeButton.textContent =
+    (likedByMe ? "♥" : "♡") + " Curtir (" + likes.length + ")";
 
   likeButton.addEventListener("click", () => {
     toggleLike(post.id, likedByMe, likeButton);
@@ -498,8 +683,11 @@ function createPostElement(post) {
 
   actions.appendChild(likeButton);
 
+  // Excluir apenas as próprias publicações.
+
   if (currentUser && post.user_id === currentUser.id) {
     const deleteButton = document.createElement("button");
+
     deleteButton.className = "delete-button";
     deleteButton.type = "button";
     deleteButton.textContent = "Excluir";
@@ -522,7 +710,10 @@ function createPostElement(post) {
 
 async function toggleLike(postId, alreadyLiked, button) {
   if (!currentUser || !db) {
-    showFeedMessage("Entre na sua conta para curtir publicações.", true);
+    showFeedMessage(
+      "Entre na sua conta para curtir publicações.",
+      true
+    );
     return;
   }
 
@@ -582,6 +773,7 @@ async function deletePost(postId, button) {
     if (error) throw error;
 
     showFeedMessage("Publicação excluída.");
+
     await loadPosts();
   } catch (error) {
     console.error("Erro ao excluir publicação:", error);
@@ -612,7 +804,7 @@ refreshButton.addEventListener("click", async () => {
 async function initializeZaven() {
   if (!db) {
     showAuthMessage(
-      "O site está pronto, mas falta configurar a URL e a chave pública do Supabase.",
+      "Não foi possível conectar ao Supabase. Confira a configuração.",
       true
     );
     return;
@@ -625,34 +817,39 @@ async function initializeZaven() {
 
     if (data.session?.user) {
       const user = data.session.user;
-      const username = await getUsername(user);
+
+      const username = await ensureProfile(user);
 
       updateUserInterface(user, username);
+
       await loadPosts();
     } else {
       showLoggedOut();
     }
   } catch (error) {
     console.error("Erro ao iniciar ZAVEN:", error);
-    showAuthMessage("Não foi possível conectar à sua conta. Tente novamente.", true);
+
+    showAuthMessage(
+      "Não foi possível iniciar a ZAVEN: " + friendlyError(error),
+      true
+    );
   }
 }
 
-// Atualizar a interface quando o estado de autenticação mudar
+// ========================================
+// EVENTOS DE AUTENTICAÇÃO
+// ========================================
+
 if (db) {
-  db.auth.onAuthStateChange((event, session) => {
+  db.auth.onAuthStateChange((event) => {
     if (event === "SIGNED_OUT") {
       showLoggedOut();
     }
-
-    if (event === "SIGNED_IN" && session?.user) {
-      setTimeout(async () => {
-        const username = await getUsername(session.user);
-        updateUserInterface(session.user, username);
-        await loadPosts();
-      }, 0);
-    }
   });
 }
+
+// ========================================
+// INICIAR ZAVEN
+// ========================================
 
 initializeZaven();

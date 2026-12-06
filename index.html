@@ -16,30 +16,31 @@
             <span>ZAVEN AI</span>
         </div>
 
-        <button class="new-chat" id="newChat">
-            <span>＋</span> Nova conversa
-        </button>
+        <button class="new-chat" id="newChat">＋ Nova conversa</button>
 
-        <div class="sidebar-label">FERRAMENTAS</div>
-        <button class="side-link" id="showChat">◈ <span>Assistente IA</span></button>
+        <p class="sidebar-label">FERRAMENTAS</p>
+        <button class="side-link active" id="showChat">◈ <span>Assistente IA</span></button>
         <button class="side-link" id="showProjects">▤ <span>Projetos</span></button>
 
         <div class="sidebar-bottom">
             <div class="model-status">
                 <span class="status-dot" id="statusDot"></span>
                 <div>
-                    <strong id="modelStatus">IA não carregada</strong>
-                    <small id="modelProgress">Aguardando inicialização</small>
+                    <strong id="modelStatus">Iniciando IA...</strong>
+                    <small id="modelProgress">Preparando modelo local</small>
                 </div>
             </div>
-            <button id="loadModel" class="load-button">Carregar modelo de IA</button>
+            <p class="model-note">SmolLM2 360M · Execução local</p>
         </div>
     </aside>
 
     <main class="main">
         <header class="topbar">
-            <div class="mobile-brand"><span class="logo small">N</span> ZAVEN AI</div>
-            <span class="model-name">Qwen2.5 Coder · Local</span>
+            <div class="mobile-brand">
+                <span class="logo small">N</span>
+                ZAVEN AI
+            </div>
+            <span class="model-name">SmolLM2 · Local</span>
             <button id="clearChat" class="clear-button">Limpar conversa</button>
         </header>
 
@@ -49,25 +50,26 @@
                 <p class="eyebrow">SEU ASSISTENTE DE CRIAÇÃO</p>
                 <h1>O que vamos <span>construir?</span></h1>
                 <p class="subtitle">
-                    Descreva sua ideia. A ZAVEN AI vai ajudar você a transformar
-                    sua ideia em um projeto.
+                    Descreva sua ideia e comece a transformar seu projeto em realidade.
                 </p>
 
                 <div class="suggestions">
                     <button class="suggestion" data-prompt="Crie um site profissional para uma empresa de tecnologia.">
                         <span>✦</span>
                         <strong>Site de tecnologia</strong>
-                        <small>Uma página profissional para uma empresa</small>
+                        <small>Uma página para sua empresa</small>
                     </button>
-                    <button class="suggestion" data-prompt="Crie uma página de portfólio para um desenvolvedor.">
+
+                    <button class="suggestion" data-prompt="Crie um portfólio profissional para um desenvolvedor.">
                         <span>▤</span>
                         <strong>Portfólio</strong>
-                        <small>Apresente projetos e habilidades</small>
+                        <small>Apresente seus projetos</small>
                     </button>
-                    <button class="suggestion" data-prompt="Crie uma página de apresentação de um produto digital.">
+
+                    <button class="suggestion" data-prompt="Crie uma landing page para apresentar um produto digital.">
                         <span>◇</span>
                         <strong>Produto digital</strong>
-                        <small>Apresente um produto ou serviço</small>
+                        <small>Apresente seu produto</small>
                     </button>
                 </div>
             </div>
@@ -75,25 +77,36 @@
             <div class="messages" id="messages"></div>
         </section>
 
-        <section class="composer-area">
+        <section class="composer-area" id="composerArea">
+            <div class="limit-message hidden" id="limitMessage">
+                Você chegou ao limite desta conversa.
+                <button id="newChatFromLimit">Começar nova conversa</button>
+            </div>
+
             <div class="composer">
-                <textarea id="userInput" rows="1"
-                    placeholder="Descreva o site que você deseja criar..."></textarea>
+                <textarea
+                    id="userInput"
+                    rows="1"
+                    maxlength="3000"
+                    placeholder="Descreva o site que você deseja criar..."
+                    disabled></textarea>
+
                 <div class="composer-footer">
-                    <span>✦ Modelo executado no seu navegador</span>
+                    <span id="usage">Aguardando o modelo local...</span>
                     <button id="sendButton" class="send-button" disabled>
                         Enviar <span>↑</span>
                     </button>
                 </div>
             </div>
+
             <p class="disclaimer">
-                A ZAVEN AI pode cometer erros. Revise o código gerado antes de usar.
+                A IA é executada no navegador. Revise o código antes de publicar.
             </p>
         </section>
 
         <section class="projects-view hidden" id="projectsView">
             <h1>Seus projetos</h1>
-            <p>Os sites gerados nesta sessão aparecerão aqui.</p>
+            <p>Os códigos gerados nesta sessão aparecem aqui.</p>
             <div id="projectList" class="project-list"></div>
         </section>
     </main>

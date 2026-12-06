@@ -1,503 +1,446 @@
 
-import { CreateMLCEngine } from "https://esm.run/@mlc-ai/web-llm";
+"use strict";
 
-// MODELO LOCAL
-const MODEL = "SmolLM2-360M-Instruct-q4f16_1-MLC";
+/*
+  ZAVEN AI
+  Motor local de respostas em JavaScript.
 
-// LIMITES
-const MAX_USER_MESSAGES = 30;
-const MAX_HISTORY_MESSAGES = 12;
-const MAX_RESPONSE_TOKENS = 800;
-
-let engine = null;
-let loading = false;
-let generating = false;
-let userMessageCount = 0;
-let history = [];
-let projects = [];
+  Não utiliza API, modelo externo ou servidor de IA.
+  O conhecimento é organizado em regras e exemplos.
+*/
 
 const input = document.getElementById("userInput");
-const sendButton = document.getElementById("sendButton");
 const messages = document.getElementById("messages");
+const chat = document.getElementById("chat");
 const welcome = document.getElementById("welcome");
 
-const modelStatus = document.getElementById("modelStatus");
-const modelProgress = document.getElementById("modelProgress");
-const statusDot = document.getElementById("statusDot");
-const usage = document.getElementById("usage");
-const limitMessage = document.getElementById("limitMessage");
+// BASE DE CONHECIMENTO
 
-const SYSTEM_PROMPT = `
-Você é a ZAVEN AI, uma inteligência artificial especializada em
-programação e criação de sites.
+const knowledge = {
 
-REGRAS:
-- Responda em português brasileiro.
-- Seja clara, educada e objetiva.
-- Ajude com HTML, CSS, JavaScript e programação.
-- Crie sites modernos, profissionais e responsivos.
-- Explique códigos quando solicitado.
-- Quando o usuário pedir um site completo, forneça o código
-  completo em blocos identificados pela linguagem.
-- Não invente que executou ou publicou projetos.
-- Não diga que possui recursos que não possui.
-`;
+  greetings: {
+    patterns: [
+      "oi",
+      "ola",
+      "olá",
+      "bom dia",
+      "boa tarde",
+      "boa noite",
+      "eai",
+      "e aí"
+    ],
+    answer:
+      "Olá! Sou a ZAVEN AI. Posso conversar sobre tecnologia, programação, computadores e desenvolvimento de sites. O que você gostaria de aprender?"
+  },
 
-// ATUALIZAR STATUS
+  identity: {
+    patterns: [
+      "quem e voce",
+      "quem é você",
+      "seu nome",
+      "o que voce e",
+      "o que é você"
+    ],
+    answer:
+      "Sou a ZAVEN AI, uma inteligência experimental desenvolvida em JavaScript. Minha base de conhecimento funciona diretamente no navegador."
+  },
 
-function setStatus(status, description, state = "") {
-    modelStatus.textContent = status;
-    modelProgress.textContent = description;
-    statusDot.className = "status-dot " + state;
+  html: {
+    patterns: [
+      "html",
+      "o que e html",
+      "o que é html",
+      "aprender html",
+      "linguagem html"
+    ],
+    answer:
+      "HTML é uma linguagem de marcação usada para estruturar páginas da internet.\n\nExemplo:\n\n<!DOCTYPE html>\n<html>\n<head>\n  <title>Meu site</title>\n</head>\n<body>\n  <h1>Olá, mundo!</h1>\n  <p>Meu primeiro site.</p>\n</body>\n</html>\n\nA tag <h1> cria um título e <p> cria um parágrafo."
+  },
+
+  css: {
+    patterns: [
+      "css",
+      "o que e css",
+      "o que é css",
+      "aprender css",
+      "estilo de site"
+    ],
+    answer:
+      "CSS é usado para controlar a aparência de páginas HTML, como cores, tamanhos, espaçamentos e posicionamento.\n\nExemplo:\n\nbody {\n  background: #101010;\n  color: white;\n  font-family: Arial;\n}\n\nEsse código deixa o fundo escuro e o texto branco."
+  },
+
+  javascript: {
+    patterns: [
+      "javascript",
+      "java script",
+      "js",
+      "o que e javascript",
+      "o que é javascript",
+      "aprender javascript"
+    ],
+    answer:
+      "JavaScript é uma linguagem de programação muito utilizada para criar interatividade em sites e aplicações.\n\nExemplo:\n\nconst nome = \"ZAVEN\";\nconsole.log(\"Olá, \" + nome);\n\nA variável nome guarda um texto. console.log() mostra uma informação no console."
+  },
+
+  python: {
+    patterns: [
+      "python",
+      "linguagem python",
+      "o que e python",
+      "o que é python",
+      "aprender python"
+    ],
+    answer:
+      "Python é uma linguagem de programação conhecida por sua sintaxe simples. É usada em automação, desenvolvimento, análise de dados e inteligência artificial.\n\nExemplo:\n\nnome = \"ZAVEN\"\nprint(\"Olá\", nome)\n\nprint() mostra informações na tela."
+  },
+
+  php: {
+    patterns: [
+      "php",
+      "linguagem php",
+      "o que e php",
+      "o que é php"
+    ],
+    answer:
+      "PHP é uma linguagem muito usada no desenvolvimento back-end. Ela pode processar formulários, trabalhar com bancos de dados e gerar páginas.\n\nExemplo:\n\n<?php\n$nome = \"ZAVEN\";\necho \"Olá \" . $nome;\n?>"
+  },
+
+  sql: {
+    patterns: [
+      "sql",
+      "banco de dados",
+      "bancos de dados",
+      "o que e sql",
+      "o que é sql"
+    ],
+    answer:
+      "SQL é uma linguagem usada para consultar e manipular bancos de dados relacionais.\n\nExemplo:\n\nSELECT * FROM usuarios;\n\nEsse comando consulta todos os registros da tabela usuarios."
+  },
+
+  backend: {
+    patterns: [
+      "backend",
+      "back-end",
+      "desenvolvimento backend",
+      "desenvolvimento back end"
+    ],
+    answer:
+      "Back-end é a parte de uma aplicação responsável pela lógica do servidor, processamento de informações, autenticação e comunicação com bancos de dados.\n\nLinguagens comuns: JavaScript com Node.js, PHP, Python, Java e C#."
+  },
+
+  frontend: {
+    patterns: [
+      "frontend",
+      "front-end",
+      "desenvolvimento frontend",
+      "desenvolvimento front end"
+    ],
+    answer:
+      "Front-end é a parte de uma aplicação com a qual o usuário interage.\n\nAs tecnologias mais comuns são:\n\nHTML: estrutura.\nCSS: aparência.\nJavaScript: interatividade."
+  },
+
+  ram: {
+    patterns: [
+      "ram",
+      "memoria ram",
+      "memória ram",
+      "o que e ram",
+      "o que é ram"
+    ],
+    answer:
+      "RAM é a memória de trabalho do computador. Ela guarda temporariamente informações dos programas que estão sendo utilizados. Quando o computador é desligado, os dados armazenados nela são perdidos."
+  },
+
+  cpu: {
+    patterns: [
+      "cpu",
+      "processador",
+      "o que e cpu",
+      "o que é cpu"
+    ],
+    answer:
+      "A CPU é o processador do computador. Ela executa instruções e realiza operações necessárias para o funcionamento dos programas."
+  },
+
+  gpu: {
+    patterns: [
+      "gpu",
+      "placa de video",
+      "placa de vídeo",
+      "o que e gpu",
+      "o que é gpu"
+    ],
+    answer:
+      "GPU é o processador gráfico. Ela é especializada em processar imagens, gráficos e outras operações paralelas. É muito utilizada em jogos, edição de vídeo e inteligência artificial."
+  },
+
+  internet: {
+    patterns: [
+      "internet",
+      "como funciona a internet",
+      "o que e internet",
+      "o que é internet"
+    ],
+    answer:
+      "A internet é uma rede mundial que conecta dispositivos. Ela permite trocar informações usando tecnologias e protocolos como IP, TCP, DNS e HTTP."
+  },
+
+  website: {
+    patterns: [
+      "criar site",
+      "como criar um site",
+      "desenvolver site",
+      "fazer um site"
+    ],
+    answer:
+      "Para criar um site básico, você pode começar com três arquivos:\n\nindex.html — estrutura da página.\nstyle.css — aparência.\nscript.js — funcionalidades.\n\nO HTML organiza o conteúdo, o CSS estiliza e o JavaScript adiciona interatividade."
+  },
+
+  function: {
+    patterns: [
+      "funcao em javascript",
+      "função em javascript",
+      "o que e funcao",
+      "o que é função",
+      "function"
+    ],
+    answer:
+      "Uma função é um bloco de código que pode ser executado quando você precisa dele.\n\nExemplo:\n\nfunction saudacao() {\n  console.log(\"Olá!\");\n}\n\nsaudacao();\n\nA função é criada com function e executada quando escrevemos saudacao()."
+  },
+
+  variable: {
+    patterns: [
+      "variavel",
+      "variável",
+      "o que e variavel",
+      "o que é variável"
+    ],
+    answer:
+      "Uma variável é um espaço usado para guardar um valor.\n\nExemplo em JavaScript:\n\nlet idade = 15;\nconst nome = \"ZAVEN\";\n\nlet permite alterar o valor. const cria uma variável que não pode ser reatribuída."
+  },
+
+  array: {
+    patterns: [
+      "array",
+      "vetor",
+      "lista em javascript",
+      "lista em python"
+    ],
+    answer:
+      "Um array é uma estrutura que guarda vários valores em uma única variável.\n\nExemplo em JavaScript:\n\nconst empresas = [\"ZAVEN\", \"Google\", \"Microsoft\"];\n\nconsole.log(empresas[0]);\n\nO índice 0 representa o primeiro elemento."
+  },
+
+  loop: {
+    patterns: [
+      "loop",
+      "for",
+      "while",
+      "repeticao",
+      "repetição"
+    ],
+    answer:
+      "Um loop permite repetir um bloco de código.\n\nExemplo em JavaScript:\n\nfor (let i = 1; i <= 5; i++) {\n  console.log(i);\n}\n\nEsse código mostra os números de 1 até 5."
+  },
+
+  cybersecurity: {
+    patterns: [
+      "ciberseguranca",
+      "cibersegurança",
+      "seguranca digital",
+      "segurança digital",
+      "cybersecurity"
+    ],
+    answer:
+      "Cibersegurança é a área da tecnologia dedicada a proteger sistemas, redes, dispositivos e informações contra acessos não autorizados e ataques.\n\nAlguns assuntos importantes são:\n\n- Segurança de redes.\n- Proteção de senhas.\n- Controle de acesso.\n- Atualizações de software.\n- Análise de vulnerabilidades em ambientes autorizados."
+  },
+
+  github: {
+    patterns: [
+      "github",
+      "o que e github",
+      "o que é github",
+      "subir arquivos",
+      "upar arquivos"
+    ],
+    answer:
+      "GitHub é uma plataforma para armazenar projetos e acompanhar alterações no código usando Git.\n\nVocê pode enviar arquivos HTML, CSS e JavaScript para um repositório e publicar sites com GitHub Pages."
+  },
+
+  help: {
+    patterns: [
+      "o que voce sabe",
+      "o que você sabe",
+      "assuntos",
+      "ajuda",
+      "pode me ensinar"
+    ],
+    answer:
+      "Minha base inicial contém conhecimentos sobre:\n\n- HTML, CSS e JavaScript.\n- Python e PHP.\n- SQL e bancos de dados.\n- Desenvolvimento front-end e back-end.\n- Computadores e hardware.\n- Internet e redes.\n- Conceitos de cibersegurança.\n- GitHub e criação de sites.\n\nFaça uma pergunta sobre um desses assuntos."
+  }
+};
+
+
+// NORMALIZAÇÃO DE TEXTO
+
+function normalize(text) {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\w\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
-// CARREGAMENTO AUTOMÁTICO
 
-async function initializeAI() {
-    if (loading || engine) return;
+// IDENTIFICAR CONHECIMENTO
 
-    loading = true;
-    input.disabled = true;
-    sendButton.disabled = true;
+function findKnowledge(message) {
+  const normalizedMessage = normalize(message);
 
-    setStatus("Iniciando IA", "Verificando compatibilidade...", "loading");
-    usage.textContent = "Preparando modelo local...";
+  for (const topic of Object.values(knowledge)) {
+    for (const pattern of topic.patterns) {
+      const normalizedPattern = normalize(pattern);
 
-    if (!window.isSecureContext) {
-        setStatus("Conexão não segura", "Abra o site por HTTPS.", "error");
-        usage.textContent = "O navegador precisa de HTTPS.";
-        loading = false;
-        return;
+      if (
+        normalizedMessage === normalizedPattern ||
+        normalizedMessage.includes(normalizedPattern)
+      ) {
+        return topic.answer;
+      }
     }
+  }
 
-    if (!navigator.gpu) {
-        setStatus("WebGPU indisponível", "Dispositivo incompatível.", "error");
-        usage.textContent = "Este dispositivo não suporta WebGPU.";
-        loading = false;
-        return;
-    }
-
-    try {
-        setStatus("Baixando modelo", "O primeiro acesso pode demorar...", "loading");
-
-        engine = await CreateMLCEngine(MODEL, {
-            initProgressCallback: (progress) => {
-                setStatus(
-                    "Preparando IA",
-                    progress.text || "Carregando modelo...",
-                    "loading"
-                );
-
-                usage.textContent = progress.text || "Carregando...";
-            }
-        });
-
-        setStatus(
-            "IA pronta",
-            "Modelo executado neste navegador.",
-            "ready"
-        );
-
-        input.disabled = false;
-        input.placeholder = "Descreva o que deseja criar...";
-        updateLimit();
-
-    } catch (error) {
-        console.error(error);
-        engine = null;
-
-        setStatus(
-            "Falha ao carregar",
-            "Verifique WebGPU e memória disponível.",
-            "error"
-        );
-
-        usage.textContent = "Não foi possível iniciar a IA.";
-        input.disabled = true;
-        sendButton.disabled = true;
-
-    } finally {
-        loading = false;
-    }
+  return null;
 }
 
-// CRIAR MENSAGEM
 
-function addMessage(role, content) {
-    const message = document.createElement("div");
-    message.className = `message ${role}`;
+// RESPOSTAS PARA PERGUNTAS SIMPLES
 
-    const avatar = document.createElement("div");
-    avatar.className = "avatar";
-    avatar.textContent = role === "user" ? "Você" : "N";
+function understandQuestion(message) {
+  const text = normalize(message);
 
-    const contentArea = document.createElement("div");
-    contentArea.className = "message-content";
+  if (text.includes("obrigado") || text.includes("obrigada")) {
+    return "Por nada! Pode continuar perguntando. Estou aqui para ajudar com tecnologia e programação.";
+  }
 
-    const name = document.createElement("strong");
-    name.textContent = role === "user" ? "Você" : "ZAVEN AI";
+  if (text.includes("tudo bem")) {
+    return "Tudo certo! Sobre qual assunto de tecnologia vamos conversar?";
+  }
 
-    const text = document.createElement("p");
-    text.textContent = content;
+  if (text.includes("qual sua funcao")) {
+    return "Minha função é responder perguntas com base nas informações e regras programadas na minha base de conhecimento.";
+  }
 
-    contentArea.append(name, text);
-    message.append(avatar, contentArea);
-    messages.appendChild(message);
+  if (text.includes("quem criou voce")) {
+    return "Sou um projeto experimental chamado ZAVEN AI. Meu funcionamento foi programado em JavaScript.";
+  }
 
-    welcome.classList.add("hidden");
+  if (text.includes("programar")) {
+    return "Programar significa escrever instruções para um computador executar tarefas. Podemos usar linguagens como JavaScript, Python, PHP e C#.";
+  }
 
-    message.scrollIntoView({
-        behavior: "smooth",
-        block: "end"
-    });
+  if (text.includes("linguagem de programacao")) {
+    return "Uma linguagem de programação permite escrever instruções para um computador. Exemplos: JavaScript, Python, PHP, C#, Java e C++.";
+  }
 
-    return { message, contentArea, text };
+  if (text.includes("inteligencia artificial")) {
+    return "Inteligência artificial é uma área da computação que desenvolve sistemas capazes de realizar tarefas que normalmente exigiriam capacidades como reconhecimento de padrões, previsão e compreensão de linguagem. Esta versão da ZAVEN usa regras programadas, não uma rede neural treinada.";
+  }
+
+  return null;
 }
 
-// EXTRAIR HTML DA RESPOSTA
 
-function extractHTML(response) {
-    const block = response.match(/```html\s*([\s\S]*?)```/i);
+// MOTOR PRINCIPAL
 
-    if (block) return block[1].trim();
+function generateResponse(message) {
+  const knownAnswer = findKnowledge(message);
 
-    const documentMatch = response.match(
-        /<!DOCTYPE html>[\s\S]*?<\/html>/i
-    );
+  if (knownAnswer) {
+    return knownAnswer;
+  }
 
-    return documentMatch ? documentMatch[0] : null;
+  const simpleAnswer = understandQuestion(message);
+
+  if (simpleAnswer) {
+    return simpleAnswer;
+  }
+
+  return "Ainda não tenho conhecimento suficiente para responder a essa pergunta com segurança. Minha base atual é limitada e precisa ser ampliada com novos conhecimentos e exemplos. Tente perguntar sobre HTML, CSS, JavaScript, Python, PHP, SQL ou tecnologia.";
 }
 
-// BAIXAR ARQUIVOS
 
-function downloadFile(content, filename, type) {
-    const blob = new Blob([content], {
-        type: type + ";charset=utf-8"
-    });
+// CRIAR MENSAGEM NA TELA
 
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
+function addMessage(text, type) {
+  const message = document.createElement("div");
+  message.className = "message";
 
-    link.href = url;
-    link.download = filename;
+  const avatar = document.createElement("div");
+  avatar.className = "avatar " +
+    (type === "user" ? "user-avatar" : "ai-avatar");
 
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+  avatar.textContent = type === "user" ? "U" : "N";
 
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const content = document.createElement("div");
+  content.className = "message-content";
+
+  const name = document.createElement("span");
+  name.className = "message-name";
+  name.textContent = type === "user" ? "Você" : "ZAVEN AI";
+
+  const body = document.createElement("div");
+  body.textContent = text;
+
+  content.appendChild(name);
+  content.appendChild(body);
+
+  message.appendChild(avatar);
+  message.appendChild(content);
+
+  messages.appendChild(message);
+
+  chat.scrollTop = chat.scrollHeight;
 }
 
-// MOSTRAR CÓDIGO
 
-function showCode(container, code) {
-    const wrapper = document.createElement("div");
-    wrapper.className = "code-output";
+// ENVIAR MENSAGEM
 
-    const header = document.createElement("div");
-    header.className = "code-header";
+function sendMessage() {
+  const message = input.value.trim();
 
-    const label = document.createElement("span");
-    label.textContent = "Código HTML";
+  if (!message) return;
 
-    const actions = document.createElement("div");
-    actions.className = "code-actions";
+  welcome.style.display = "none";
 
-    const copyButton = document.createElement("button");
-    copyButton.textContent = "Copiar";
+  addMessage(message, "user");
 
-    copyButton.addEventListener("click", async () => {
-        try {
-            await navigator.clipboard.writeText(code);
-            copyButton.textContent = "Copiado!";
-        } catch {
-            copyButton.textContent = "Falha ao copiar";
-        }
-    });
+  input.value = "";
+  input.style.height = "auto";
 
-    const downloadButton = document.createElement("button");
-    downloadButton.textContent = "Baixar";
+  const response = generateResponse(message);
 
-    downloadButton.addEventListener("click", () => {
-        downloadFile(code, "site-zaven.html", "text/html");
-    });
-
-    const previewButton = document.createElement("button");
-    previewButton.textContent = "Prévia";
-
-    previewButton.addEventListener("click", () => {
-        const oldPreview = wrapper.querySelector("iframe");
-        if (oldPreview) oldPreview.remove();
-
-        const preview = document.createElement("iframe");
-
-        preview.title = "Prévia do site";
-        preview.setAttribute("sandbox", "allow-scripts");
-        preview.style.width = "100%";
-        preview.style.height = "350px";
-        preview.style.background = "white";
-        preview.style.border = "0";
-        preview.style.borderTop = "1px solid #29292e";
-        preview.srcdoc = code;
-
-        wrapper.appendChild(preview);
-    });
-
-    actions.append(copyButton, downloadButton, previewButton);
-    header.append(label, actions);
-
-    const pre = document.createElement("pre");
-    const codeElement = document.createElement("code");
-
-    codeElement.textContent = code;
-
-    pre.appendChild(codeElement);
-    wrapper.append(header, pre);
-    container.appendChild(wrapper);
+  // Pequena pausa para organizar a conversa
+  setTimeout(() => {
+    addMessage(response, "ai");
+  }, 350);
 }
 
-// ATUALIZAR PROJETOS
-
-function updateProjects() {
-    const list = document.getElementById("projectList");
-
-    list.innerHTML = "";
-
-    if (projects.length === 0) {
-        const empty = document.createElement("p");
-        empty.className = "empty-projects";
-        empty.textContent = "Nenhum projeto criado nesta sessão.";
-        list.appendChild(empty);
-        return;
-    }
-
-    projects.forEach((project, index) => {
-        const item = document.createElement("div");
-        item.className = "project-item";
-
-        const name = document.createElement("strong");
-        name.textContent = project.name;
-
-        const download = document.createElement("button");
-        download.textContent = "Baixar HTML";
-
-        download.addEventListener("click", () => {
-            downloadFile(
-                project.code,
-                `projeto-zaven-${index + 1}.html`,
-                "text/html"
-            );
-        });
-
-        item.append(name, download);
-        list.appendChild(item);
-    });
-}
-
-// CONTROLE DO LIMITE DE 30 MENSAGENS
-
-function updateLimit() {
-    const reachedLimit = userMessageCount >= MAX_USER_MESSAGES;
-
-    limitMessage.classList.toggle("hidden", !reachedLimit);
-
-    input.disabled = !engine || reachedLimit;
-
-    sendButton.disabled =
-        !engine ||
-        reachedLimit ||
-        generating ||
-        !input.value.trim();
-
-    if (reachedLimit) {
-        input.placeholder = "Limite atingido. Inicie outra conversa.";
-        usage.textContent = "30 de 30 mensagens utilizadas.";
-    } else {
-        usage.textContent =
-            `${userMessageCount} de ${MAX_USER_MESSAGES} mensagens utilizadas.`;
-    }
-}
-
-// ENVIAR MENSAGEM PARA A IA
-
-async function sendMessage() {
-    const prompt = input.value.trim();
-
-    if (!prompt || !engine || generating) return;
-
-    if (userMessageCount >= MAX_USER_MESSAGES) {
-        updateLimit();
-        return;
-    }
-
-    generating = true;
-    userMessageCount++;
-
-    input.value = "";
-    input.disabled = true;
-    sendButton.disabled = true;
-
-    addMessage("user", prompt);
-
-    history.push({
-        role: "user",
-        content: prompt
-    });
-
-    const response = addMessage("assistant", "Pensando...");
-
-    const messagesForAI = [
-        {
-            role: "system",
-            content: SYSTEM_PROMPT
-        },
-        ...history.slice(-MAX_HISTORY_MESSAGES)
-    ];
-
-    let fullResponse = "";
-
-    try {
-        const stream = await engine.chat.completions.create({
-            messages: messagesForAI,
-            temperature: 0.5,
-            max_tokens: MAX_RESPONSE_TOKENS,
-            stream: true
-        });
-
-        response.text.textContent = "";
-
-        for await (const chunk of stream) {
-            const part = chunk.choices?.[0]?.delta?.content || "";
-
-            fullResponse += part;
-            response.text.textContent = fullResponse;
-
-            response.message.scrollIntoView({
-                behavior: "smooth",
-                block: "end"
-            });
-        }
-
-        if (!fullResponse.trim()) {
-            fullResponse = "Não consegui produzir uma resposta.";
-            response.text.textContent = fullResponse;
-        }
-
-        history.push({
-            role: "assistant",
-            content: fullResponse
-        });
-
-        const html = extractHTML(fullResponse);
-
-        if (html) {
-            showCode(response.contentArea, html);
-
-            projects.unshift({
-                name: "Projeto " + projects.length + 1,
-                code: html
-            });
-
-            updateProjects();
-        }
-
-    } catch (error) {
-        console.error("Erro na geração:", error);
-
-        response.text.textContent =
-            "Ocorreu um erro durante a geração. Tente novamente.";
-    } finally {
-        generating = false;
-        updateLimit();
-        input.focus();
-    }
-}
-
-// BOTÃO ENVIAR
-
-sendButton.addEventListener("click", sendMessage);
 
 // ENTER PARA ENVIAR
 
-input.addEventListener("keydown", event => {
-    if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
-        sendMessage();
-    }
+input.addEventListener("keydown", function(event) {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
+  }
 });
 
-// ATUALIZAR BOTÃO AO DIGITAR
 
-input.addEventListener("input", updateLimit);
+// AUMENTAR ALTURA DO CAMPO
 
-// SUGESTÕES
-
-document.querySelectorAll(".suggestion").forEach(button => {
-    button.addEventListener("click", () => {
-        if (!engine) {
-            alert("A IA ainda está carregando. Aguarde.");
-            return;
-        }
-
-        input.value = button.dataset.prompt;
-        updateLimit();
-        sendMessage();
-    });
+input.addEventListener("input", function() {
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 150) + "px";
 });
-
-// NOVA CONVERSA
-
-function newChat() {
-    if (generating) return;
-
-    history = [];
-    userMessageCount = 0;
-
-    messages.innerHTML = "";
-    input.value = "";
-
-    welcome.classList.remove("hidden");
-
-    updateLimit();
-    input.focus();
-}
-
-document.getElementById("newChat").addEventListener("click", newChat);
-document.getElementById("clearChat").addEventListener("click", newChat);
-
-document.getElementById("newChatFromLimit")
-    .addEventListener("click", newChat);
-
-// NAVEGAÇÃO
-
-const chatView = document.getElementById("chatView");
-const composerArea = document.getElementById("composerArea");
-const projectsView = document.getElementById("projectsView");
-
-document.getElementById("showChat").addEventListener("click", () => {
-    chatView.classList.remove("hidden");
-    composerArea.classList.remove("hidden");
-    projectsView.classList.add("hidden");
-
-    document.getElementById("showChat").classList.add("active");
-    document.getElementById("showProjects").classList.remove("active");
-});
-
-document.getElementById("showProjects").addEventListener("click", () => {
-    chatView.classList.add("hidden");
-    composerArea.classList.add("hidden");
-    projectsView.classList.remove("hidden");
-
-    document.getElementById("showProjects").classList.add("active");
-    document.getElementById("showChat").classList.remove("active");
-
-    updateProjects();
-});
-
-// INICIALIZAÇÃO
-
-sendButton.disabled = true;
-input.disabled = true;
-
-updateProjects();
-initializeAI();

@@ -4,10 +4,10 @@ import { CreateMLCEngine } from "https://esm.run/@mlc-ai/web-llm";
 // MODELO LOCAL
 const MODEL = "SmolLM2-360M-Instruct-q4f16_1-MLC";
 
-// LIMITES DA CONVERSA
-const MAX_USER_MESSAGES = 6;
-const MAX_HISTORY_MESSAGES = 8;
-const MAX_RESPONSE_TOKENS = 600;
+// LIMITES
+const MAX_USER_MESSAGES = 30;
+const MAX_HISTORY_MESSAGES = 12;
+const MAX_RESPONSE_TOKENS = 800;
 
 let engine = null;
 let loading = false;
@@ -28,22 +28,22 @@ const usage = document.getElementById("usage");
 const limitMessage = document.getElementById("limitMessage");
 
 const SYSTEM_PROMPT = `
-Você é a ZAVEN AI, uma assistente de programação e criação de sites.
+Você é a ZAVEN AI, uma inteligência artificial especializada em
+programação e criação de sites.
 
 REGRAS:
-- Responda sempre em português brasileiro.
-- Seja clara e objetiva.
+- Responda em português brasileiro.
+- Seja clara, educada e objetiva.
 - Ajude com HTML, CSS, JavaScript e programação.
-- Explique os códigos de maneira simples.
-- Quando pedirem um site, gere código funcional.
-- Não invente que executou ou publicou um projeto.
-- Não invente informações.
-- Quando gerar um site completo, coloque o código em um bloco
-  identificado como html.
-- Prefira entregar códigos completos quando forem solicitados.
+- Crie sites modernos, profissionais e responsivos.
+- Explique códigos quando solicitado.
+- Quando o usuário pedir um site completo, forneça o código
+  completo em blocos identificados pela linguagem.
+- Não invente que executou ou publicou projetos.
+- Não diga que possui recursos que não possui.
 `;
 
-// ELEMENTOS DA INTERFACE
+// ATUALIZAR STATUS
 
 function setStatus(status, description, state = "") {
     modelStatus.textContent = status;
@@ -51,7 +51,7 @@ function setStatus(status, description, state = "") {
     statusDot.className = "status-dot " + state;
 }
 
-// CARREGAMENTO AUTOMÁTICO DA IA
+// CARREGAMENTO AUTOMÁTICO
 
 async function initializeAI() {
     if (loading || engine) return;
@@ -64,47 +64,31 @@ async function initializeAI() {
     usage.textContent = "Preparando modelo local...";
 
     if (!window.isSecureContext) {
-        setStatus(
-            "Conexão não segura",
-            "Abra o site por HTTPS.",
-            "error"
-        );
-
-        usage.textContent = "O navegador precisa de uma conexão segura.";
+        setStatus("Conexão não segura", "Abra o site por HTTPS.", "error");
+        usage.textContent = "O navegador precisa de HTTPS.";
         loading = false;
         return;
     }
 
     if (!navigator.gpu) {
-        setStatus(
-            "WebGPU indisponível",
-            "Este dispositivo não é compatível.",
-            "error"
-        );
-
-        usage.textContent = "A IA local exige suporte ao WebGPU.";
+        setStatus("WebGPU indisponível", "Dispositivo incompatível.", "error");
+        usage.textContent = "Este dispositivo não suporta WebGPU.";
         loading = false;
         return;
     }
 
     try {
-        setStatus(
-            "Baixando modelo",
-            "O primeiro acesso pode demorar...",
-            "loading"
-        );
+        setStatus("Baixando modelo", "O primeiro acesso pode demorar...", "loading");
 
         engine = await CreateMLCEngine(MODEL, {
             initProgressCallback: (progress) => {
-                const description = progress.text || "Preparando modelo...";
-
                 setStatus(
                     "Preparando IA",
-                    description,
+                    progress.text || "Carregando modelo...",
                     "loading"
                 );
 
-                usage.textContent = description;
+                usage.textContent = progress.text || "Carregando...";
             }
         });
 
@@ -114,25 +98,21 @@ async function initializeAI() {
             "ready"
         );
 
-        usage.textContent = "Até 6 mensagens por conversa.";
         input.disabled = false;
-        sendButton.disabled = true;
-        input.placeholder = "Descreva o site que deseja criar...";
+        input.placeholder = "Descreva o que deseja criar...";
+        updateLimit();
 
     } catch (error) {
-        console.error("Erro ao carregar a IA:", error);
-
+        console.error(error);
         engine = null;
 
         setStatus(
             "Falha ao carregar",
-            "Não foi possível iniciar o modelo.",
+            "Verifique WebGPU e memória disponível.",
             "error"
         );
 
-        usage.textContent =
-            "Verifique a memória, WebGPU e conexão com a internet.";
-
+        usage.textContent = "Não foi possível iniciar a IA.";
         input.disabled = true;
         sendButton.disabled = true;
 
@@ -141,7 +121,7 @@ async function initializeAI() {
     }
 }
 
-// ADICIONAR MENSAGENS
+// CRIAR MENSAGEM
 
 function addMessage(role, content) {
     const message = document.createElement("div");
@@ -162,8 +142,8 @@ function addMessage(role, content) {
 
     contentArea.append(name, text);
     message.append(avatar, contentArea);
-
     messages.appendChild(message);
+
     welcome.classList.add("hidden");
 
     message.scrollIntoView({
@@ -171,36 +151,44 @@ function addMessage(role, content) {
         block: "end"
     });
 
-    return {
-        message,
-        contentArea,
-        text
-    };
+    return { message, contentArea, text };
 }
 
-// IDENTIFICAR HTML NA RESPOSTA
+// EXTRAIR HTML DA RESPOSTA
 
 function extractHTML(response) {
-    const codeBlock = response.match(
-        /```html\s*([\s\S]*?)```/i
-    );
+    const block = response.match(/```html\s*([\s\S]*?)```/i);
 
-    if (codeBlock) {
-        return codeBlock[1].trim();
-    }
+    if (block) return block[1].trim();
 
     const documentMatch = response.match(
         /<!DOCTYPE html>[\s\S]*?<\/html>/i
     );
 
-    if (documentMatch) {
-        return documentMatch[0];
-    }
-
-    return null;
+    return documentMatch ? documentMatch[0] : null;
 }
 
-// EXIBIR CÓDIGO GERADO
+// BAIXAR ARQUIVOS
+
+function downloadFile(content, filename, type) {
+    const blob = new Blob([content], {
+        type: type + ";charset=utf-8"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = filename;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// MOSTRAR CÓDIGO
 
 function showCode(container, code) {
     const wrapper = document.createElement("div");
@@ -239,7 +227,6 @@ function showCode(container, code) {
 
     previewButton.addEventListener("click", () => {
         const oldPreview = wrapper.querySelector("iframe");
-
         if (oldPreview) oldPreview.remove();
 
         const preview = document.createElement("iframe");
@@ -251,7 +238,6 @@ function showCode(container, code) {
         preview.style.background = "white";
         preview.style.border = "0";
         preview.style.borderTop = "1px solid #29292e";
-
         preview.srcdoc = code;
 
         wrapper.appendChild(preview);
@@ -267,28 +253,10 @@ function showCode(container, code) {
 
     pre.appendChild(codeElement);
     wrapper.append(header, pre);
-
     container.appendChild(wrapper);
 }
 
-// BAIXAR ARQUIVO
-
-function downloadFile(content, filename, type) {
-    const blob = new Blob([content], { type: type + ";charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-// ATUALIZAR LISTA DE PROJETOS
+// ATUALIZAR PROJETOS
 
 function updateProjects() {
     const list = document.getElementById("projectList");
@@ -326,28 +294,31 @@ function updateProjects() {
     });
 }
 
-// LIMITE DA CONVERSA
+// CONTROLE DO LIMITE DE 30 MENSAGENS
 
 function updateLimit() {
     const reachedLimit = userMessageCount >= MAX_USER_MESSAGES;
 
     limitMessage.classList.toggle("hidden", !reachedLimit);
 
-    input.disabled = reachedLimit || !engine;
+    input.disabled = !engine || reachedLimit;
+
     sendButton.disabled =
-        reachedLimit || !engine || !input.value.trim() || generating;
+        !engine ||
+        reachedLimit ||
+        generating ||
+        !input.value.trim();
 
     if (reachedLimit) {
-        input.placeholder = "Comece uma nova conversa para continuar...";
-        usage.textContent = "Limite de mensagens atingido.";
+        input.placeholder = "Limite atingido. Inicie outra conversa.";
+        usage.textContent = "30 de 30 mensagens utilizadas.";
     } else {
-        input.placeholder = "Descreva o site que deseja criar...";
         usage.textContent =
-            `${MAX_USER_MESSAGES - userMessageCount} mensagens restantes nesta conversa.`;
+            `${userMessageCount} de ${MAX_USER_MESSAGES} mensagens utilizadas.`;
     }
 }
 
-// ENVIAR MENSAGEM
+// ENVIAR MENSAGEM PARA A IA
 
 async function sendMessage() {
     const prompt = input.value.trim();
@@ -408,7 +379,7 @@ async function sendMessage() {
         }
 
         if (!fullResponse.trim()) {
-            fullResponse = "Não consegui produzir uma resposta. Tente novamente.";
+            fullResponse = "Não consegui produzir uma resposta.";
             response.text.textContent = fullResponse;
         }
 
@@ -434,8 +405,7 @@ async function sendMessage() {
         console.error("Erro na geração:", error);
 
         response.text.textContent =
-            "Ocorreu um erro durante a geração. Tente iniciar uma nova conversa.";
-
+            "Ocorreu um erro durante a geração. Tente novamente.";
     } finally {
         generating = false;
         updateLimit();
@@ -449,7 +419,7 @@ sendButton.addEventListener("click", sendMessage);
 
 // ENTER PARA ENVIAR
 
-input.addEventListener("keydown", (event) => {
+input.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
         sendMessage();
@@ -458,20 +428,14 @@ input.addEventListener("keydown", (event) => {
 
 // ATUALIZAR BOTÃO AO DIGITAR
 
-input.addEventListener("input", () => {
-    sendButton.disabled =
-        !input.value.trim() ||
-        !engine ||
-        generating ||
-        userMessageCount >= MAX_USER_MESSAGES;
-});
+input.addEventListener("input", updateLimit);
 
 // SUGESTÕES
 
 document.querySelectorAll(".suggestion").forEach(button => {
     button.addEventListener("click", () => {
         if (!engine) {
-            alert("A IA ainda está carregando. Aguarde um pouco.");
+            alert("A IA ainda está carregando. Aguarde.");
             return;
         }
 
@@ -499,7 +463,6 @@ function newChat() {
 }
 
 document.getElementById("newChat").addEventListener("click", newChat);
-
 document.getElementById("clearChat").addEventListener("click", newChat);
 
 document.getElementById("newChatFromLimit")
@@ -531,7 +494,7 @@ document.getElementById("showProjects").addEventListener("click", () => {
     updateProjects();
 });
 
-// INICIALIZAÇÃO AUTOMÁTICA
+// INICIALIZAÇÃO
 
 sendButton.disabled = true;
 input.disabled = true;

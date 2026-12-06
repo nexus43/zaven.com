@@ -1,10 +1,10 @@
-```html
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZAVEN — Rede Social</title>
+  <title>ZAVEN — Entrar</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -12,24 +12,64 @@
 
   <section id="authScreen" class="auth-screen">
     <div class="auth-card">
-      <div class="brand"><span class="brand-icon">Z</span> ZAVEN</div>
-      <h1>Entre na sua comunidade.</h1>
-      <p>Compartilhe momentos, ideias e experiências.</p>
 
-      <form id="loginForm">
-        <input id="loginEmail" type="email" placeholder="Seu e-mail" required>
-        <input id="loginPassword" type="password" placeholder="Sua senha" required>
-        <button class="primary-btn">Entrar</button>
-      </form>
+      <div class="brand">
+        <span class="brand-icon">Z</span> ZAVEN
+      </div>
 
-      <div class="auth-divider">ou</div>
+      <!-- LOGIN -->
+      <div id="loginSection">
+        <h1>Bem-vindo de volta.</h1>
+        <p>Entre na sua conta ZAVEN.</p>
 
-      <form id="registerForm">
-        <input id="registerUsername" type="text" placeholder="Nome de usuário" required>
-        <input id="registerEmail" type="email" placeholder="Seu e-mail" required>
-        <input id="registerPassword" type="password" placeholder="Crie uma senha" minlength="6" required>
-        <button class="secondary-btn">Criar conta</button>
-      </form>
+        <form id="loginForm">
+          <label for="loginEmail">E-mail</label>
+          <input id="loginEmail" type="email" placeholder="seu@email.com" required>
+
+          <label for="loginPassword">Senha</label>
+          <input id="loginPassword" type="password" placeholder="Sua senha" required>
+
+          <button type="submit" class="primary-btn auth-submit">
+            Entrar na conta
+          </button>
+        </form>
+
+        <p class="switch-text">
+          Ainda não tem uma conta?
+          <button type="button" id="showRegister" class="link-btn">
+            Criar conta
+          </button>
+        </p>
+      </div>
+
+      <!-- CADASTRO -->
+      <div id="registerSection" class="hidden">
+        <h1>Crie sua conta.</h1>
+        <p>Faça parte da comunidade ZAVEN.</p>
+
+        <form id="registerForm">
+          <label for="registerUsername">Nome de usuário</label>
+          <input id="registerUsername" type="text" placeholder="Seu usuário" required>
+
+          <label for="registerEmail">E-mail</label>
+          <input id="registerEmail" type="email" placeholder="seu@email.com" required>
+
+          <label for="registerPassword">Senha</label>
+          <input id="registerPassword" type="password" placeholder="Mínimo de 6 caracteres" minlength="6" required>
+
+          <button type="submit" class="primary-btn auth-submit">
+            Criar minha conta
+          </button>
+        </form>
+
+        <p class="switch-text">
+          Já tem uma conta?
+          <button type="button" id="showLogin" class="link-btn">
+            Entrar
+          </button>
+        </p>
+      </div>
+
       <p id="authMessage" class="message"></p>
     </div>
   </section>
@@ -131,7 +171,7 @@
       </div>
       <div class="panel">
         <h3>Privacidade</h3>
-        <p>Compartilhe apenas com pessoas em quem confia. Não publique dados pessoais.</p>
+        <p>Compartilhe apenas com pessoas em quem confia.</p>
       </div>
     </aside>
   </div>
@@ -145,6 +185,25 @@
   </div>
 
   <script src="script.js"></script>
+
+  <script>
+    const loginSection = document.getElementById("loginSection");
+    const registerSection = document.getElementById("registerSection");
+    const authMessage = document.getElementById("authMessage");
+
+    document.getElementById("showRegister").addEventListener("click", () => {
+      loginSection.classList.add("hidden");
+      registerSection.classList.remove("hidden");
+      authMessage.textContent = "";
+    });
+
+    document.getElementById("showLogin").addEventListener("click", () => {
+      registerSection.classList.add("hidden");
+      loginSection.classList.remove("hidden");
+      authMessage.textContent = "";
+    });
+  </script>
+
 </body>
 </html>
 ```

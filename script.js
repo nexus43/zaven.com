@@ -1,105 +1,147 @@
 
 import { CreateMLCEngine } from "https://esm.run/@mlc-ai/web-llm";
 
-const MODEL = "Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC";
+// MODELO LOCAL
+const MODEL = "SmolLM2-360M-Instruct-q4f16_1-MLC";
+
+// LIMITES DA CONVERSA
+const MAX_USER_MESSAGES = 6;
+const MAX_HISTORY_MESSAGES = 8;
+const MAX_RESPONSE_TOKENS = 600;
 
 let engine = null;
 let loading = false;
 let generating = false;
+let userMessageCount = 0;
 let history = [];
 let projects = [];
 
 const input = document.getElementById("userInput");
 const sendButton = document.getElementById("sendButton");
-const loadButton = document.getElementById("loadModel");
 const messages = document.getElementById("messages");
 const welcome = document.getElementById("welcome");
 
 const modelStatus = document.getElementById("modelStatus");
 const modelProgress = document.getElementById("modelProgress");
 const statusDot = document.getElementById("statusDot");
+const usage = document.getElementById("usage");
+const limitMessage = document.getElementById("limitMessage");
 
 const SYSTEM_PROMPT = `
-Você é a ZAVEN AI, uma inteligência artificial especializada em
-criação de sites e programação.
+Você é a ZAVEN AI, uma assistente de programação e criação de sites.
 
-Responda sempre em português brasileiro.
-
-Suas funções:
-- Ajudar a criar sites profissionais.
-- Escrever HTML, CSS e JavaScript.
-- Explicar códigos.
-- Corrigir erros.
-- Criar páginas responsivas.
-- Ajudar com projetos de programação.
-
-Quando o usuário pedir um site completo, forneça o código
-HTML completo dentro de um bloco de código html.
-
-Seja clara, educada e objetiva.
-Não diga que executou ações que não executou.
+REGRAS:
+- Responda sempre em português brasileiro.
+- Seja clara e objetiva.
+- Ajude com HTML, CSS, JavaScript e programação.
+- Explique os códigos de maneira simples.
+- Quando pedirem um site, gere código funcional.
+- Não invente que executou ou publicou um projeto.
+- Não invente informações.
+- Quando gerar um site completo, coloque o código em um bloco
+  identificado como html.
+- Prefira entregar códigos completos quando forem solicitados.
 `;
 
-// CARREGAR MODELO
+// ELEMENTOS DA INTERFACE
 
-async function loadAI() {
-    if (engine || loading) return;
+function setStatus(status, description, state = "") {
+    modelStatus.textContent = status;
+    modelProgress.textContent = description;
+    statusDot.className = "status-dot " + state;
+}
 
-    if (!navigator.gpu) {
-        modelStatus.textContent = "WebGPU indisponível";
-        modelProgress.textContent = "Este navegador ou dispositivo não suporta WebGPU.";
-        alert("Seu navegador ou dispositivo não possui suporte ao WebGPU.");
+// CARREGAMENTO AUTOMÁTICO DA IA
+
+async function initializeAI() {
+    if (loading || engine) return;
+
+    loading = true;
+    input.disabled = true;
+    sendButton.disabled = true;
+
+    setStatus("Iniciando IA", "Verificando compatibilidade...", "loading");
+    usage.textContent = "Preparando modelo local...";
+
+    if (!window.isSecureContext) {
+        setStatus(
+            "Conexão não segura",
+            "Abra o site por HTTPS.",
+            "error"
+        );
+
+        usage.textContent = "O navegador precisa de uma conexão segura.";
+        loading = false;
         return;
     }
 
-    loading = true;
-    loadButton.disabled = true;
-    loadButton.textContent = "Carregando...";
-    statusDot.className = "status-dot loading";
-    modelStatus.textContent = "Baixando modelo";
-    modelProgress.textContent = "Preparando a inteligência artificial...";
+    if (!navigator.gpu) {
+        setStatus(
+            "WebGPU indisponível",
+            "Este dispositivo não é compatível.",
+            "error"
+        );
+
+        usage.textContent = "A IA local exige suporte ao WebGPU.";
+        loading = false;
+        return;
+    }
 
     try {
+        setStatus(
+            "Baixando modelo",
+            "O primeiro acesso pode demorar...",
+            "loading"
+        );
+
         engine = await CreateMLCEngine(MODEL, {
             initProgressCallback: (progress) => {
-                const percent = Math.round((progress.progress || 0) * 100);
+                const description = progress.text || "Preparando modelo...";
 
-                modelStatus.textContent = "Preparando IA";
-                modelProgress.textContent =
-                    progress.text || `${percent}% carregado`;
+                setStatus(
+                    "Preparando IA",
+                    description,
+                    "loading"
+                );
+
+                usage.textContent = description;
             }
         });
 
-        statusDot.className = "status-dot ready";
-        modelStatus.textContent = "IA pronta";
-        modelProgress.textContent = "Modelo executado neste navegador";
+        setStatus(
+            "IA pronta",
+            "Modelo executado neste navegador.",
+            "ready"
+        );
 
-        loadButton.textContent = "Modelo carregado";
-        sendButton.disabled = false;
+        usage.textContent = "Até 6 mensagens por conversa.";
+        input.disabled = false;
+        sendButton.disabled = true;
+        input.placeholder = "Descreva o site que deseja criar...";
 
     } catch (error) {
-        console.error(error);
+        console.error("Erro ao carregar a IA:", error);
 
         engine = null;
-        statusDot.className = "status-dot";
-        modelStatus.textContent = "Falha ao carregar";
-        modelProgress.textContent = "Verifique memória, GPU e conexão.";
 
-        loadButton.disabled = false;
-        loadButton.textContent = "Tentar novamente";
+        setStatus(
+            "Falha ao carregar",
+            "Não foi possível iniciar o modelo.",
+            "error"
+        );
 
-        alert("Não foi possível carregar o modelo. " + error.message);
+        usage.textContent =
+            "Verifique a memória, WebGPU e conexão com a internet.";
+
+        input.disabled = true;
+        sendButton.disabled = true;
 
     } finally {
         loading = false;
     }
 }
 
-// INICIAR MODELO PELO BOTÃO
-
-loadButton.addEventListener("click", loadAI);
-
-// INTERFACE DO CHAT
+// ADICIONAR MENSAGENS
 
 function addMessage(role, content) {
     const message = document.createElement("div");
@@ -122,7 +164,6 @@ function addMessage(role, content) {
     message.append(avatar, contentArea);
 
     messages.appendChild(message);
-
     welcome.classList.add("hidden");
 
     message.scrollIntoView({
@@ -130,26 +171,36 @@ function addMessage(role, content) {
         block: "end"
     });
 
-    return { message, contentArea, text };
+    return {
+        message,
+        contentArea,
+        text
+    };
 }
 
-// IDENTIFICAR CÓDIGO GERADO
+// IDENTIFICAR HTML NA RESPOSTA
 
-function extractHTML(text) {
-    const match = text.match(/```html\s*([\s\S]*?)```/i);
+function extractHTML(response) {
+    const codeBlock = response.match(
+        /```html\s*([\s\S]*?)```/i
+    );
 
-    if (match) return match[1].trim();
+    if (codeBlock) {
+        return codeBlock[1].trim();
+    }
 
-    const documentMatch = text.match(
+    const documentMatch = response.match(
         /<!DOCTYPE html>[\s\S]*?<\/html>/i
     );
 
-    if (documentMatch) return documentMatch[0];
+    if (documentMatch) {
+        return documentMatch[0];
+    }
 
     return null;
 }
 
-// MOSTRAR CÓDIGO
+// EXIBIR CÓDIGO GERADO
 
 function showCode(container, code) {
     const wrapper = document.createElement("div");
@@ -172,35 +223,28 @@ function showCode(container, code) {
             await navigator.clipboard.writeText(code);
             copyButton.textContent = "Copiado!";
         } catch {
-            copyButton.textContent = "Não foi possível copiar";
+            copyButton.textContent = "Falha ao copiar";
         }
     });
 
     const downloadButton = document.createElement("button");
-    downloadButton.textContent = "Baixar HTML";
+    downloadButton.textContent = "Baixar";
 
     downloadButton.addEventListener("click", () => {
-        const blob = new Blob([code], {
-            type: "text/html;charset=utf-8"
-        });
-
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-
-        link.href = url;
-        link.download = "site-zaven.html";
-        link.click();
-
-        URL.revokeObjectURL(url);
+        downloadFile(code, "site-zaven.html", "text/html");
     });
 
     const previewButton = document.createElement("button");
     previewButton.textContent = "Prévia";
 
     previewButton.addEventListener("click", () => {
+        const oldPreview = wrapper.querySelector("iframe");
+
+        if (oldPreview) oldPreview.remove();
+
         const preview = document.createElement("iframe");
 
-        preview.title = "Prévia do site gerado";
+        preview.title = "Prévia do site";
         preview.setAttribute("sandbox", "allow-scripts");
         preview.style.width = "100%";
         preview.style.height = "350px";
@@ -209,10 +253,6 @@ function showCode(container, code) {
         preview.style.borderTop = "1px solid #29292e";
 
         preview.srcdoc = code;
-
-        if (wrapper.querySelector("iframe")) {
-            wrapper.querySelector("iframe").remove();
-        }
 
         wrapper.appendChild(preview);
     });
@@ -224,25 +264,106 @@ function showCode(container, code) {
     const codeElement = document.createElement("code");
 
     codeElement.textContent = code;
-    pre.appendChild(codeElement);
 
+    pre.appendChild(codeElement);
     wrapper.append(header, pre);
+
     container.appendChild(wrapper);
 }
 
-// ENVIAR MENSAGEM PARA A IA
+// BAIXAR ARQUIVO
+
+function downloadFile(content, filename, type) {
+    const blob = new Blob([content], { type: type + ";charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ATUALIZAR LISTA DE PROJETOS
+
+function updateProjects() {
+    const list = document.getElementById("projectList");
+
+    list.innerHTML = "";
+
+    if (projects.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "empty-projects";
+        empty.textContent = "Nenhum projeto criado nesta sessão.";
+        list.appendChild(empty);
+        return;
+    }
+
+    projects.forEach((project, index) => {
+        const item = document.createElement("div");
+        item.className = "project-item";
+
+        const name = document.createElement("strong");
+        name.textContent = project.name;
+
+        const download = document.createElement("button");
+        download.textContent = "Baixar HTML";
+
+        download.addEventListener("click", () => {
+            downloadFile(
+                project.code,
+                `projeto-zaven-${index + 1}.html`,
+                "text/html"
+            );
+        });
+
+        item.append(name, download);
+        list.appendChild(item);
+    });
+}
+
+// LIMITE DA CONVERSA
+
+function updateLimit() {
+    const reachedLimit = userMessageCount >= MAX_USER_MESSAGES;
+
+    limitMessage.classList.toggle("hidden", !reachedLimit);
+
+    input.disabled = reachedLimit || !engine;
+    sendButton.disabled =
+        reachedLimit || !engine || !input.value.trim() || generating;
+
+    if (reachedLimit) {
+        input.placeholder = "Comece uma nova conversa para continuar...";
+        usage.textContent = "Limite de mensagens atingido.";
+    } else {
+        input.placeholder = "Descreva o site que deseja criar...";
+        usage.textContent =
+            `${MAX_USER_MESSAGES - userMessageCount} mensagens restantes nesta conversa.`;
+    }
+}
+
+// ENVIAR MENSAGEM
 
 async function sendMessage() {
     const prompt = input.value.trim();
 
-    if (!prompt || generating) return;
+    if (!prompt || !engine || generating) return;
 
-    if (!engine) {
-        alert("Primeiro carregue o modelo de IA.");
+    if (userMessageCount >= MAX_USER_MESSAGES) {
+        updateLimit();
         return;
     }
 
     generating = true;
+    userMessageCount++;
+
+    input.value = "";
+    input.disabled = true;
     sendButton.disabled = true;
 
     addMessage("user", prompt);
@@ -252,18 +373,14 @@ async function sendMessage() {
         content: prompt
     });
 
-    input.value = "";
-
     const response = addMessage("assistant", "Pensando...");
-
-    response.text.textContent = "";
 
     const messagesForAI = [
         {
             role: "system",
             content: SYSTEM_PROMPT
         },
-        ...history.slice(-12)
+        ...history.slice(-MAX_HISTORY_MESSAGES)
     ];
 
     let fullResponse = "";
@@ -272,9 +389,11 @@ async function sendMessage() {
         const stream = await engine.chat.completions.create({
             messages: messagesForAI,
             temperature: 0.5,
-            max_tokens: 1800,
+            max_tokens: MAX_RESPONSE_TOKENS,
             stream: true
         });
+
+        response.text.textContent = "";
 
         for await (const chunk of stream) {
             const part = chunk.choices?.[0]?.delta?.content || "";
@@ -288,6 +407,11 @@ async function sendMessage() {
             });
         }
 
+        if (!fullResponse.trim()) {
+            fullResponse = "Não consegui produzir uma resposta. Tente novamente.";
+            response.text.textContent = fullResponse;
+        }
+
         history.push({
             role: "assistant",
             content: fullResponse
@@ -299,7 +423,7 @@ async function sendMessage() {
             showCode(response.contentArea, html);
 
             projects.unshift({
-                name: "Projeto " + (projects.length + 1),
+                name: "Projeto " + projects.length + 1,
                 code: html
             });
 
@@ -307,14 +431,14 @@ async function sendMessage() {
         }
 
     } catch (error) {
-        console.error(error);
+        console.error("Erro na geração:", error);
 
         response.text.textContent =
-            "Não consegui gerar uma resposta. Tente novamente.";
+            "Ocorreu um erro durante a geração. Tente iniciar uma nova conversa.";
 
     } finally {
         generating = false;
-        sendButton.disabled = false;
+        updateLimit();
         input.focus();
     }
 }
@@ -332,90 +456,85 @@ input.addEventListener("keydown", (event) => {
     }
 });
 
-// ATIVAR BOTÃO QUANDO EXISTIR TEXTO
+// ATUALIZAR BOTÃO AO DIGITAR
 
 input.addEventListener("input", () => {
-    sendButton.disabled = !input.value.trim() || !engine || generating;
+    sendButton.disabled =
+        !input.value.trim() ||
+        !engine ||
+        generating ||
+        userMessageCount >= MAX_USER_MESSAGES;
 });
 
-// SUGESTÕES INICIAIS
+// SUGESTÕES
 
 document.querySelectorAll(".suggestion").forEach(button => {
     button.addEventListener("click", () => {
+        if (!engine) {
+            alert("A IA ainda está carregando. Aguarde um pouco.");
+            return;
+        }
+
         input.value = button.dataset.prompt;
+        updateLimit();
         sendMessage();
     });
 });
 
 // NOVA CONVERSA
 
+function newChat() {
+    if (generating) return;
+
+    history = [];
+    userMessageCount = 0;
+
+    messages.innerHTML = "";
+    input.value = "";
+
+    welcome.classList.remove("hidden");
+
+    updateLimit();
+    input.focus();
+}
+
 document.getElementById("newChat").addEventListener("click", newChat);
 
 document.getElementById("clearChat").addEventListener("click", newChat);
 
-function newChat() {
-    history = [];
-    messages.innerHTML = "";
-    welcome.classList.remove("hidden");
-    input.value = "";
-
-    sendButton.disabled = !engine;
-}
-
-// PROJETOS
-
-function updateProjects() {
-    const list = document.getElementById("projectList");
-
-    list.innerHTML = "";
-
-    projects.forEach((project, index) => {
-        const item = document.createElement("div");
-        item.className = "project-item";
-
-        const name = document.createElement("strong");
-        name.textContent = project.name;
-
-        const download = document.createElement("button");
-        download.textContent = "Baixar";
-        download.style.marginLeft = "15px";
-
-        download.addEventListener("click", () => {
-            const blob = new Blob([project.code], {
-                type: "text/html;charset=utf-8"
-            });
-
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-
-            link.href = url;
-            link.download = `projeto-zaven-${index + 1}.html`;
-            link.click();
-
-            URL.revokeObjectURL(url);
-        });
-
-        item.append(name, download);
-        list.appendChild(item);
-    });
-}
+document.getElementById("newChatFromLimit")
+    .addEventListener("click", newChat);
 
 // NAVEGAÇÃO
 
+const chatView = document.getElementById("chatView");
+const composerArea = document.getElementById("composerArea");
+const projectsView = document.getElementById("projectsView");
+
 document.getElementById("showChat").addEventListener("click", () => {
-    document.getElementById("chatView").classList.remove("hidden");
-    document.querySelector(".composer-area").classList.remove("hidden");
-    document.getElementById("projectsView").classList.add("hidden");
+    chatView.classList.remove("hidden");
+    composerArea.classList.remove("hidden");
+    projectsView.classList.add("hidden");
+
+    document.getElementById("showChat").classList.add("active");
+    document.getElementById("showProjects").classList.remove("active");
 });
 
 document.getElementById("showProjects").addEventListener("click", () => {
-    document.getElementById("chatView").classList.add("hidden");
-    document.querySelector(".composer-area").classList.add("hidden");
-    document.getElementById("projectsView").classList.remove("hidden");
+    chatView.classList.add("hidden");
+    composerArea.classList.add("hidden");
+    projectsView.classList.remove("hidden");
+
+    document.getElementById("showProjects").classList.add("active");
+    document.getElementById("showChat").classList.remove("active");
+
+    updateProjects();
 });
 
-// ESTADO INICIAL
+// INICIALIZAÇÃO AUTOMÁTICA
 
 sendButton.disabled = true;
-modelStatus.textContent = "IA não carregada";
-modelProgress.textContent = "Carregue o modelo para começar";
+input.disabled = true;
+
+updateProjects();
+initializeAI();

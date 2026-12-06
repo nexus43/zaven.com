@@ -1,300 +1,150 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080b12">
-  <meta name="description" content="ZAVEN — conecte-se, compartilhe e descubra.">
   <title>ZAVEN — Rede Social</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js" defer></script>
 </head>
-
 <body>
 
-  <header class="topbar">
-    <a class="brand" href="#">
-      <span class="brand-icon">Z</span>
-      <span>ZAVEN</span>
-    </a>
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="brand"><span class="brand-icon">Z</span> ZAVEN</div>
+      <h1>Entre na sua comunidade.</h1>
+      <p>Compartilhe momentos, ideias e experiências.</p>
 
-    <div class="header-right">
-      <span id="header-status">Sua comunidade digital</span>
-      <button id="logout-btn" class="button button-outline hidden" type="button">
-        Sair
-      </button>
+      <form id="loginForm">
+        <input id="loginEmail" type="email" placeholder="Seu e-mail" required>
+        <input id="loginPassword" type="password" placeholder="Sua senha" required>
+        <button class="primary-btn">Entrar</button>
+      </form>
+
+      <div class="auth-divider">ou</div>
+
+      <form id="registerForm">
+        <input id="registerUsername" type="text" placeholder="Nome de usuário" required>
+        <input id="registerEmail" type="email" placeholder="Seu e-mail" required>
+        <input id="registerPassword" type="password" placeholder="Crie uma senha" minlength="6" required>
+        <button class="secondary-btn">Criar conta</button>
+      </form>
+      <p id="authMessage" class="message"></p>
     </div>
-  </header>
+  </section>
 
-  <main>
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-icon">Z</span> ZAVEN</div>
+      <nav>
+        <button data-page="home" class="nav-item active">⌂ <span>Início</span></button>
+        <button data-page="explore" class="nav-item">⌕ <span>Explorar</span></button>
+        <button data-page="videos" class="nav-item">▷ <span>Vídeos</span></button>
+        <button data-page="messages" class="nav-item">✉ <span>Mensagens</span></button>
+        <button data-page="profile" class="nav-item">◉ <span>Meu perfil</span></button>
+        <button data-page="create" class="nav-item">＋ <span>Criar publicação</span></button>
+      </nav>
+      <button id="logoutBtn" class="logout-btn">Sair da conta</button>
+    </aside>
 
-    <!-- AUTENTICAÇÃO -->
+    <main class="main-content">
+      <header class="topbar">
+        <h2 id="pageTitle">Início</h2>
+        <span id="currentUsername" class="user-label"></span>
+      </header>
 
-    <section id="auth-section" class="auth-layout">
-
-      <div class="auth-intro">
-        <div class="eyebrow">BEM-VINDO À ZAVEN</div>
-
-        <h1>
-          Compartilhe sua vida.
-          <span>Conecte-se ao mundo.</span>
-        </h1>
-
-        <p>
-          Um espaço para compartilhar ideias, conhecer pessoas
-          e acompanhar o que acontece na sua comunidade.
-        </p>
-
-        <div class="intro-decoration">
-          <span></span>
-          <span></span>
-          <span></span>
-        </div>
-      </div>
-
-      <div class="auth-card">
-
-        <div class="auth-logo">
-          <span class="brand-icon">Z</span>
-          <strong>ZAVEN</strong>
-        </div>
-
-        <div class="auth-tabs">
-          <button id="login-tab" class="auth-tab active" type="button">
-            Entrar
-          </button>
-
-          <button id="register-tab" class="auth-tab" type="button">
-            Criar conta
-          </button>
-        </div>
-
-        <!-- LOGIN -->
-
-        <form id="login-form">
-          <h2>Entre na sua conta</h2>
-          <p class="muted">Continue conectado à ZAVEN.</p>
-
-          <label for="login-email">E-mail</label>
-          <input
-            id="login-email"
-            type="email"
-            placeholder="seu@email.com"
-            autocomplete="email"
-            required
-          >
-
-          <label for="login-password">Senha</label>
-          <input
-            id="login-password"
-            type="password"
-            placeholder="Sua senha"
-            autocomplete="current-password"
-            required
-          >
-
-          <button class="button button-primary full" type="submit">
-            Entrar
-          </button>
-        </form>
-
-        <!-- CADASTRO -->
-
-        <form id="register-form" class="hidden">
-          <h2>Crie sua conta</h2>
-          <p class="muted">Faça parte da comunidade ZAVEN.</p>
-
-          <label for="register-username">Nome de usuário</label>
-          <input
-            id="register-username"
-            type="text"
-            placeholder="exemplo_usuario"
-            minlength="3"
-            maxlength="24"
-            autocomplete="username"
-            required
-          >
-
-          <label for="register-email">E-mail</label>
-          <input
-            id="register-email"
-            type="email"
-            placeholder="seu@email.com"
-            autocomplete="email"
-            required
-          >
-
-          <label for="register-password">Senha</label>
-          <input
-            id="register-password"
-            type="password"
-            placeholder="Mínimo de 8 caracteres"
-            minlength="8"
-            autocomplete="new-password"
-            required
-          >
-
-          <button class="button button-primary full" type="submit">
-            Criar minha conta
-          </button>
-        </form>
-
-        <div id="auth-message" class="message" role="status" aria-live="polite"></div>
-
-        <p class="terms">
-          Ao continuar, você concorda em utilizar a ZAVEN
-          de maneira respeitosa e segura.
-        </p>
-
-      </div>
-    </section>
-
-    <!-- REDE SOCIAL -->
-
-    <section id="app-section" class="app-layout hidden">
-
-      <!-- MENU LATERAL -->
-
-      <aside class="sidebar">
-
-        <a class="sidebar-brand" href="#">
-          <span class="brand-icon">Z</span>
-          <strong>ZAVEN</strong>
-        </a>
-
-        <nav class="main-nav">
-
-          <a class="nav-item active" href="#feed">
-            <span class="nav-icon">⌂</span>
-            <span>Início</span>
-          </a>
-
-          <a class="nav-item" href="#composer">
-            <span class="nav-icon">＋</span>
-            <span>Criar publicação</span>
-          </a>
-
-        </nav>
-
-        <div class="sidebar-user">
-          <div id="user-avatar" class="avatar">Z</div>
-
-          <div class="sidebar-user-info">
-            <strong id="sidebar-username">Usuário</strong>
-            <span>Seu perfil</span>
+      <section id="homePage" class="page">
+        <div class="composer">
+          <h3>Compartilhe algo</h3>
+          <textarea id="postText" placeholder="O que está acontecendo? Use #hashtags"></textarea>
+          <div class="composer-actions">
+            <label class="file-label">＋ Arquivo
+              <input id="mediaFile" type="file" accept="image/*,video/*">
+            </label>
+            <button id="recordBtn" class="secondary-btn">● Gravar vídeo</button>
+            <button id="publishBtn" class="primary-btn">Publicar</button>
           </div>
+          <div id="mediaPreview"></div>
+          <p id="recordStatus" class="message"></p>
         </div>
-
-        <div class="sidebar-footer">
-          <span>ZAVEN</span>
-          <p>Conexões que aproximam.</p>
-          <small>Versão 1.0</small>
-        </div>
-
-      </aside>
-
-      <!-- FEED -->
-
-      <section class="feed-column" id="feed">
-
-        <div class="feed-heading">
-          <div>
-            <div class="eyebrow">SUA COMUNIDADE</div>
-            <h1>Início</h1>
-          </div>
-
-          <button id="refresh-btn" class="button button-outline" type="button">
-            ↻ Atualizar
-          </button>
-        </div>
-
-        <!-- CRIAR PUBLICAÇÃO -->
-
-        <form id="post-form" class="composer">
-
-          <div class="composer-heading">
-            <div id="composer-avatar" class="avatar small">Z</div>
-
-            <div>
-              <strong>Criar publicação</strong>
-              <span>Compartilhe algo com a comunidade.</span>
-            </div>
-          </div>
-
-          <textarea
-            id="post-content"
-            maxlength="1000"
-            rows="4"
-            placeholder="O que está acontecendo?"
-            required
-          ></textarea>
-
-          <div class="composer-bottom">
-            <span id="character-count">0 / 1000</span>
-
-            <button class="button button-primary" type="submit">
-              Publicar
-            </button>
-          </div>
-
-        </form>
-
-        <div class="feed-section-heading">
-          <h2>Publicações</h2>
-          <span>O que está acontecendo na ZAVEN</span>
-        </div>
-
-        <p id="feed-message" class="message" role="status" aria-live="polite"></p>
-
-        <div id="posts-list" class="posts-list">
-          <div class="loading">Carregando publicações...</div>
-        </div>
-
+        <div id="feed" class="feed"></div>
       </section>
 
-      <!-- PAINEL DIREITO -->
-
-      <aside class="right-panel">
-
-        <div class="right-card">
-          <div class="right-card-label">SOBRE A PLATAFORMA</div>
-          <h3>Bem-vindo à ZAVEN</h3>
-          <p>
-            Um espaço para compartilhar momentos, ideias
-            e conversar com uma comunidade.
-          </p>
+      <section id="explorePage" class="page hidden">
+        <div class="panel">
+          <h3>Explorar publicações</h3>
+          <input id="hashtagSearch" placeholder="Pesquisar #hashtag ou usuário">
+          <button id="searchBtn" class="primary-btn">Pesquisar</button>
         </div>
+        <div id="exploreFeed" class="feed"></div>
+      </section>
 
-        <div class="right-card">
-          <div class="right-card-label">COMUNIDADE</div>
-          <h3>Faça parte</h3>
-          <p>
-            Publique novidades, curta publicações e
-            acompanhe o conteúdo compartilhado.
-          </p>
+      <section id="videosPage" class="page hidden">
+        <h3>Vídeos da comunidade</h3>
+        <div id="videosFeed" class="feed"></div>
+      </section>
+
+      <section id="messagesPage" class="page hidden">
+        <div class="messages-layout">
+          <div class="panel">
+            <h3>Nova conversa</h3>
+            <input id="recipientUsername" placeholder="Nome de usuário">
+            <button id="openConversationBtn" class="primary-btn">Abrir conversa</button>
+            <div id="conversationList"></div>
+          </div>
+          <div class="chat panel">
+            <h3 id="chatTitle">Selecione uma conversa</h3>
+            <div id="chatMessages" class="chat-messages"></div>
+            <form id="messageForm" class="message-form">
+              <input id="messageInput" placeholder="Escreva uma mensagem..." autocomplete="off">
+              <button class="primary-btn">Enviar</button>
+            </form>
+          </div>
         </div>
+      </section>
 
-        <div class="right-footer">
-          © 2026 ZAVEN
-          <span>Uma comunidade em construção.</span>
+      <section id="profilePage" class="page hidden">
+        <div class="panel profile-panel">
+          <div class="profile-avatar" id="profileAvatar">Z</div>
+          <h2 id="profileName">Meu perfil</h2>
+          <p id="profileBio">Bem-vindo à ZAVEN.</p>
+          <input id="bioInput" maxlength="160" placeholder="Escreva sua biografia">
+          <button id="saveBioBtn" class="primary-btn">Salvar biografia</button>
+          <div id="profileFeed" class="feed"></div>
         </div>
+      </section>
 
-      </aside>
+      <section id="createPage" class="page hidden">
+        <div class="panel">
+          <h3>Nova publicação</h3>
+          <p>Você pode criar uma publicação pelo feed inicial.</p>
+          <button id="goHomeCreate" class="primary-btn">Ir para o feed</button>
+        </div>
+      </section>
+    </main>
 
-    </section>
+    <aside class="rightbar">
+      <div class="panel">
+        <h3>Sobre a ZAVEN</h3>
+        <p>Um espaço para compartilhar ideias e conectar pessoas.</p>
+      </div>
+      <div class="panel">
+        <h3>Privacidade</h3>
+        <p>Compartilhe apenas com pessoas em quem confia. Não publique dados pessoais.</p>
+      </div>
+    </aside>
+  </div>
 
-  </main>
+  <div id="callPanel" class="call-panel hidden">
+    <h3>Chamada de vídeo</h3>
+    <video id="localVideo" autoplay muted playsinline></video>
+    <video id="remoteVideo" autoplay playsinline></video>
+    <p id="callStatus">Aguardando configuração da chamada.</p>
+    <button id="endCallBtn" class="secondary-btn">Fechar câmera</button>
+  </div>
 
-  <footer class="page-footer">
-    <span>© 2026 ZAVEN</span>
-    <span>Conexões que aproximam.</span>
-  </footer>
-
+  <script src="script.js"></script>
 </body>
 </html>
+```

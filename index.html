@@ -2,115 +2,67 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#09090b">
-    <title>ZAVEN AI</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZAVEN AI</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+  <div class="app">
     <aside class="sidebar">
-        <div class="brand">
-            <div class="logo">N</div>
-            <span>ZAVEN AI</span>
-        </div>
+      <div class="brand">
+        <div class="brand-logo">N</div>
+        <span>ZAVEN <strong>AI</strong></span>
+      </div>
 
-        <button class="new-chat" id="newChat">＋ Nova conversa</button>
+      <div class="sidebar-info">
+        <span class="status-indicator"></span>
+        Inteligência JavaScript
+      </div>
 
-        <p class="sidebar-label">FERRAMENTAS</p>
-        <button class="side-link active" id="showChat">◈ <span>Assistente IA</span></button>
-        <button class="side-link" id="showProjects">▤ <span>Projetos</span></button>
-
-        <div class="sidebar-bottom">
-            <div class="model-status">
-                <span class="status-dot" id="statusDot"></span>
-                <div>
-                    <strong id="modelStatus">Iniciando IA...</strong>
-                    <small id="modelProgress">Preparando modelo local</small>
-                </div>
-            </div>
-            <p class="model-note">SmolLM2 360M · Execução local</p>
-        </div>
+      <div class="sidebar-bottom">
+        <span>ZAVEN AI</span>
+        <small>Versão 1.0</small>
+      </div>
     </aside>
 
     <main class="main">
-        <header class="topbar">
-            <div class="mobile-brand">
-                <span class="logo small">N</span>
-                ZAVEN AI
-            </div>
-            <span class="model-name">SmolLM2 · Local</span>
-            <button id="clearChat" class="clear-button">Limpar conversa</button>
-        </header>
+      <header class="topbar">
+        <span>Assistente</span>
+        <span class="topbar-version">ZAVEN AI 1.0</span>
+      </header>
 
-        <section class="workspace" id="chatView">
-            <div class="welcome" id="welcome">
-                <div class="welcome-icon">N</div>
-                <p class="eyebrow">SEU ASSISTENTE DE CRIAÇÃO</p>
-                <h1>O que vamos <span>construir?</span></h1>
-                <p class="subtitle">
-                    Descreva sua ideia e comece a transformar seu projeto em realidade.
-                </p>
+      <section class="chat" id="chat">
+        <div class="welcome" id="welcome">
+          <div class="welcome-logo">N</div>
+          <h1>Como posso ajudar?</h1>
+          <p>
+            Converse comigo, tire dúvidas e aprenda programação.
+          </p>
+        </div>
 
-                <div class="suggestions">
-                    <button class="suggestion" data-prompt="Crie um site profissional para uma empresa de tecnologia.">
-                        <span>✦</span>
-                        <strong>Site de tecnologia</strong>
-                        <small>Uma página para sua empresa</small>
-                    </button>
+        <div class="messages" id="messages"></div>
+      </section>
 
-                    <button class="suggestion" data-prompt="Crie um portfólio profissional para um desenvolvedor.">
-                        <span>▤</span>
-                        <strong>Portfólio</strong>
-                        <small>Apresente seus projetos</small>
-                    </button>
+      <footer class="composer-area">
+        <div class="composer">
+          <textarea
+            id="userInput"
+            placeholder="Pergunte alguma coisa..."
+            rows="1"
+            autocomplete="off"
+          ></textarea>
 
-                    <button class="suggestion" data-prompt="Crie uma landing page para apresentar um produto digital.">
-                        <span>◇</span>
-                        <strong>Produto digital</strong>
-                        <small>Apresente seu produto</small>
-                    </button>
-                </div>
-            </div>
-
-            <div class="messages" id="messages"></div>
-        </section>
-
-        <section class="composer-area" id="composerArea">
-            <div class="limit-message hidden" id="limitMessage">
-                Você chegou ao limite desta conversa.
-                <button id="newChatFromLimit">Começar nova conversa</button>
-            </div>
-
-            <div class="composer">
-                <textarea
-                    id="userInput"
-                    rows="1"
-                    maxlength="3000"
-                    placeholder="Descreva o site que você deseja criar..."
-                    disabled></textarea>
-
-                <div class="composer-footer">
-                    <span id="usage">Aguardando o modelo local...</span>
-                    <button id="sendButton" class="send-button" disabled>
-                        Enviar <span>↑</span>
-                    </button>
-                </div>
-            </div>
-
-            <p class="disclaimer">
-                A IA é executada no navegador. Revise o código antes de publicar.
-            </p>
-        </section>
-
-        <section class="projects-view hidden" id="projectsView">
-            <h1>Seus projetos</h1>
-            <p>Os códigos gerados nesta sessão aparecem aqui.</p>
-            <div id="projectList" class="project-list"></div>
-        </section>
+          <div class="composer-footer">
+            <span>Enter para enviar · Shift + Enter para nova linha</span>
+            <span>JavaScript local</span>
+          </div>
+        </div>
+      </footer>
     </main>
+  </div>
 
-    <script type="module" src="script.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>

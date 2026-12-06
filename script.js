@@ -1,3 +1,4 @@
+```javascript
 "use strict";
 
 /*
@@ -216,8 +217,7 @@ const ZAVEN = (() => {
             palavras: ["o que e linux"],
             resposta: "Linux é uma família de sistemas operacionais baseada no kernel Linux. Existem distribuições como Ubuntu, Debian e Fedora."
         },
-        {
-            palavras: ["o que e memoria ram", "para que serve ram"],
+
             resposta: "A memória RAM guarda temporariamente os dados que os programas estão usando. Quando o computador é desligado, os dados armazenados nela são perdidos."
         },
         {
@@ -447,8 +447,8 @@ const ZAVEN = (() => {
             palavras: ["o que e position css"],
             resposta: "A propriedade position controla como um elemento é posicionado. Valores comuns incluem static, relative, absolute, fixed e sticky."
         },
-        {
-            palavras: ["o que e z index"],
+
+                    palavras: ["o que e z index"],
             resposta: "z-index controla a ordem de sobreposição de elementos posicionados em CSS."
         },
 
@@ -698,709 +698,283 @@ const ZAVEN = (() => {
         {
             palavras: ["o que e framework"],
             resposta: "Framework é uma estrutura com ferramentas e convenções que ajudam a desenvolver aplicações de maneira organizada."
-        },
-        {
-            palavras: ["o que e biblioteca programacao"],
-            resposta: "Biblioteca é um conjunto de funções e recursos que você pode utilizar no seu código. Diferentemente de um framework, normalmente você controla quando chamar seus recursos."
-        },
-        {
-            palavras: ["o que e node js"],
-            resposta: "Node.js é um ambiente que permite executar JavaScript fora do navegador, por exemplo, para criar servidores e ferramentas."
-        },
-        {
-            palavras: ["o que e express js"],
-            resposta: "Express é um framework minimalista para Node.js que facilita a criação de servidores e APIs."
-        },
 
-        // --------------------------------------
-        // BANCO DE DADOS
-        // --------------------------------------
-
-        {
-            palavras: ["o que e banco de dados"],
-            resposta: "Banco de dados é um sistema organizado para armazenar, consultar, atualizar e gerenciar informações."
+                        resposta: "Algoritmo de busca é um método usado para localizar um elemento dentro de uma coleção de dados."
         },
         {
-            palavras: ["o que e sql"],
-            resposta: "SQL é uma linguagem usada para consultar e manipular dados em bancos de dados relacionais."
+            palavras: ["o que e algoritmo de ordenacao"],
+            resposta: "Algoritmo de ordenação organiza elementos seguindo uma regra, como ordem alfabética ou numérica."
         },
         {
-            palavras: ["o que e mysql"],
-            resposta: "MySQL é um sistema de gerenciamento de banco de dados relacional que utiliza SQL."
-        },
-        {
-            palavras: ["o que e sqlite"],
-            resposta: "SQLite é um banco de dados relacional leve que armazena seus dados em um arquivo, sem exigir um servidor separado."
-        },
-        {
-            palavras: ["o que e tabela banco de dados"],
-            resposta: "Uma tabela organiza dados em linhas e colunas. Cada linha representa um registro e cada coluna representa um campo."
-        },
-        {
-            palavras: ["o que e chave primaria"],
-            resposta: "Chave primária identifica exclusivamente cada registro de uma tabela."
-        },
-        {
-            palavras: ["o que e chave estrangeira"],
-            resposta: "Chave estrangeira cria uma relação entre tabelas ao referenciar uma chave de outra tabela."
-        },
-        {
-            palavras: ["o que e select sql"],
-            resposta: "SELECT consulta dados em uma ou mais tabelas. Exemplo: SELECT * FROM usuarios;"
-        },
-        {
-            palavras: ["o que e insert sql"],
-            resposta: "INSERT adiciona registros a uma tabela. Exemplo: INSERT INTO usuarios (nome) VALUES ('Ana');"
-        },
-        {
-            palavras: ["o que e update sql"],
-            resposta: "UPDATE altera registros existentes. É importante usar WHERE quando quiser limitar quais registros serão alterados."
-        },
-        {
-            palavras: ["o que e delete sql"],
-            resposta: "DELETE remove registros de uma tabela. Use WHERE para limitar quais registros serão removidos."
-        },
-
-        // --------------------------------------
-        // GIT E GITHUB
-        // --------------------------------------
-
-        {
-            palavras: ["o que e git"],
-            resposta: "Git é um sistema de controle de versão que registra mudanças em arquivos e permite acompanhar a evolução de projetos."
-        },
-        {
-            palavras: ["o que e github"],
-            resposta: "GitHub é uma plataforma para hospedar repositórios Git, colaborar em projetos e compartilhar código."
-        },
-        {
-            palavras: ["o que e repositorio"],
-            resposta: "Repositório é um local onde os arquivos de um projeto e seu histórico de alterações são armazenados."
-        },
-        {
-            palavras: ["o que e commit"],
-            resposta: "Commit é um registro de alterações em um repositório Git, acompanhado de uma mensagem que descreve as mudanças."
-        },
-        {
-            palavras: ["o que e branch"],
-            resposta: "Branch é uma linha independente de desenvolvimento dentro de um repositório Git."
-        },
-        {
-            palavras: ["o que e github pages"],
-            resposta: "GitHub Pages permite publicar sites estáticos diretamente a partir de um repositório GitHub."
-        },
-        {
-            palavras: ["como publicar site github pages"],
-            resposta: "Crie um repositório, envie os arquivos do site e abra Settings, depois Pages. Escolha a origem da publicação e salve. A disponibilidade e as opções podem variar conforme o repositório."
-        },
-        {
-            palavras: ["o que e readme"],
-            resposta: "README é um arquivo de documentação, normalmente chamado README.md, que explica o objetivo, instalação e uso de um projeto."
-        },
-
-        // --------------------------------------
-        // SEGURANÇA DIGITAL
-        // --------------------------------------
-
-        {
-            palavras: ["o que e ciberseguranca"],
-            resposta: "Cibersegurança é a área que protege computadores, redes, sistemas e informações contra acessos indevidos, fraudes e ataques digitais."
-        },
-        {
-            palavras: ["o que e seguranca da informacao"],
-            resposta: "Segurança da informação busca proteger a confidencialidade, integridade e disponibilidade das informações."
-        },
-        {
-            palavras: ["o que e phishing"],
-            resposta: "Phishing é uma fraude em que alguém tenta enganar uma pessoa para obter dados, senhas ou outras informações. Desconfie de links inesperados e confirme o endereço do site."
-        },
-        {
-            palavras: ["o que e malware"],
-            resposta: "Malware é um software criado para realizar ações maliciosas, como roubar dados, prejudicar sistemas ou obter acesso indevido."
-        },
-        {
-            palavras: ["o que e ransomware"],
-            resposta: "Ransomware é um tipo de malware que bloqueia ou criptografa arquivos e tenta extorquir a vítima. Backups e atualizações ajudam na prevenção."
-        },
-        {
-            palavras: ["o que e firewall"],
-            resposta: "Firewall é um sistema que controla o tráfego de rede com base em regras de segurança."
-        },
-        {
-            palavras: ["o que e criptografia"],
-            resposta: "Criptografia transforma informações em dados que só podem ser interpretados corretamente com a chave apropriada."
-        },
-        {
-            palavras: ["o que e autenticacao"],
-            resposta: "Autenticação é o processo de verificar a identidade de um usuário ou sistema."
-        },
-        {
-            palavras: ["o que e autenticacao dois fatores"],
-            resposta: "Autenticação de dois fatores adiciona uma segunda etapa de verificação além da senha, aumentando a proteção da conta."
-        },
-        {
-            palavras: ["o que e hash"],
-            resposta: "Hash é o resultado de uma função que transforma uma entrada em uma sequência de tamanho definido pelo algoritmo. É usado, entre outras coisas, para verificar integridade e armazenar senhas de forma apropriada."
-        },
-        {
-            palavras: ["como proteger minha conta"],
-            resposta: "Use senhas únicas e fortes, ative autenticação de dois fatores, mantenha seus dispositivos atualizados e não compartilhe códigos de verificação."
-        },
-        {
-            palavras: ["como criar senha segura"],
-            resposta: "Prefira uma senha longa, exclusiva e difícil de adivinhar. Um gerenciador de senhas pode ajudar a criar e guardar senhas diferentes."
-        },
-
-        // --------------------------------------
-        // APIs
-        // --------------------------------------
-
-        {
-            palavras: ["o que e api"],
-            resposta: "API é uma interface que permite que programas diferentes se comuniquem seguindo regras definidas."
-        },
-        {
-            palavras: ["para que serve api"],
-            resposta: "APIs permitem integrar sistemas. Por exemplo, um site pode consultar uma API para receber informações de clima ou dados de usuários."
-        },
-        {
-            palavras: ["o que e rest api"],
-            resposta: "Uma API REST utiliza recursos identificados por URLs e métodos HTTP, como GET, POST, PUT, PATCH e DELETE."
-        },
-        {
-            palavras: ["o que e endpoint"],
-            resposta: "Endpoint é um endereço específico de uma API que permite acessar determinado recurso ou executar uma operação."
-        },
-        {
-            palavras: ["o que e request"],
-            resposta: "Request é uma solicitação enviada a um servidor, normalmente contendo método, endereço, cabeçalhos e, em alguns casos, um corpo."
-        },
-        {
-            palavras: ["o que e response"],
-            resposta: "Response é a resposta enviada pelo servidor após receber e processar uma solicitação."
-        },
-
-        // --------------------------------------
-        // DESENVOLVIMENTO DE SOFTWARE
-        // --------------------------------------
-
-        {
-            palavras: ["o que e algoritmo"],
-            resposta: "Algoritmo é uma sequência organizada de passos para resolver um problema ou realizar uma tarefa."
-        },
-        {
-            palavras: ["o que e logica de programacao"],
-            resposta: "Lógica de programação é a capacidade de organizar instruções, condições e operações para resolver problemas por meio de código."
-        },
-        {
-            palavras: ["o que e bug"],
-            resposta: "Bug é um erro ou comportamento inesperado em um programa."
-        },
-        {
-            palavras: ["o que e debug"],
-            resposta: "Debug é o processo de investigar e corrigir erros em um programa."
-        },
-        {
-            palavras: ["o que e compilador"],
-            resposta: "Compilador é um programa que traduz código-fonte para outra representação, frequentemente código de máquina ou código intermediário."
-        },
-        {
-            palavras: ["o que e interpretador"],
-            resposta: "Interpretador é um programa que executa código ou instruções por meio de um ambiente de interpretação."
-        },
-        {
-            palavras: ["o que e ide"],
-            resposta: "IDE é um ambiente integrado de desenvolvimento que pode reunir editor de código, ferramentas de execução, depuração e outros recursos."
-        },
-        {
-            palavras: ["o que e vscode"],
-            resposta: "Visual Studio Code é um editor de código que oferece extensões, terminal integrado, depuração e recursos para várias linguagens."
-        },
-        {
-            palavras: ["o que e algoritmo de busca"],
-            resposta: "Algoritmo de busca é um método usado para localizar um item em uma coleção de dados."
-        },
-        {
-            palavras: ["o que e recursao"],
-            resposta: "Recursão acontece quando uma função chama a si mesma para resolver partes menores de um problema. É importante definir uma condição de parada."
+            palavras: ["o que e recursividade"],
+            resposta: "Recursividade acontece quando uma função chama a si mesma para resolver partes menores de um problema."
         },
         {
             palavras: ["o que e orientacao a objetos"],
-            resposta: "Programação orientada a objetos organiza o código usando classes e objetos, que podem reunir dados e comportamentos."
+            resposta: "Programação orientada a objetos organiza o código usando classes e objetos que podem conter dados e comportamentos."
         },
         {
-            palavras: ["o que e teste de software"],
-            resposta: "Teste de software verifica se um programa funciona conforme o esperado e ajuda a encontrar erros."
+            palavras: ["o que e heranca programacao"],
+            resposta: "Herança permite que uma classe aproveite características e comportamentos definidos por outra classe."
         },
         {
-            palavras: ["o que e controle de versao"],
-            resposta: "Controle de versão registra mudanças em arquivos ao longo do tempo e facilita comparar, recuperar e compartilhar versões."
+            palavras: ["o que e encapsulamento"],
+            resposta: "Encapsulamento organiza e protege os detalhes internos de um objeto, expondo apenas operações apropriadas."
+        },
+        {
+            palavras: ["o que e polimorfismo"],
+            resposta: "Polimorfismo permite que diferentes objetos sejam utilizados por uma interface comum, apresentando comportamentos específicos."
         },
 
         // --------------------------------------
-        // INTELIGÊNCIA ARTIFICIAL
+        // MATEMÁTICA E LÓGICA
         // --------------------------------------
 
+        {
+            palavras: ["o que e soma"],
+            resposta: "Soma é uma operação matemática que adiciona valores. Exemplo: 2 + 3 = 5."
+        },
+        {
+            palavras: ["o que e subtracao"],
+            resposta: "Subtração é uma operação matemática que calcula a diferença entre valores. Exemplo: 8 - 3 = 5."
+        },
+        {
+            palavras: ["o que e multiplicacao"],
+            resposta: "Multiplicação é uma operação que representa uma soma repetida. Exemplo: 4 × 3 = 12."
+        },
+        {
+            palavras: ["o que e divisao"],
+            resposta: "Divisão é uma operação que distribui uma quantidade em partes. Exemplo: 12 ÷ 3 = 4."
+        },
+        {
+            palavras: ["o que e porcentagem"],
+            resposta: "Porcentagem representa uma parte de cem. Por exemplo, 25% corresponde a 25 partes de cada 100."
+        },
+        {
+            palavras: ["o que e logica booleana"],
+            resposta: "Lógica booleana trabalha com valores verdadeiro e falso e operações como AND, OR e NOT."
+        },
+
+        // --------------------------------------
+        // TECNOLOGIA E CARREIRA
+        // --------------------------------------
+
+        {
+            palavras: ["o que e desenvolvedor"],
+            resposta: "Desenvolvedor é o profissional que cria, testa, mantém e melhora programas, sites, sistemas ou aplicativos."
+        },
+        {
+            palavras: ["o que e programador"],
+            resposta: "Programador é alguém que escreve código para criar programas e resolver problemas usando computadores."
+        },
+        {
+            palavras: ["o que e analista de ti"],
+            resposta: "Analista de TI trabalha com sistemas, tecnologia e processos para ajudar uma organização a resolver necessidades técnicas."
+        },
+        {
+            palavras: ["o que e suporte tecnico"],
+            resposta: "Suporte técnico ajuda a identificar e resolver problemas relacionados a computadores, programas, redes e outros recursos tecnológicos."
+        },
+        {
+            palavras: ["o que e portfolio"],
+            resposta: "Portfólio é uma coleção de projetos e trabalhos que demonstra habilidades e experiências."
+        },
+        {
+            palavras: ["o que e certificado"],
+            resposta: "Certificado é um documento que comprova a conclusão de um curso, treinamento ou atividade, conforme os critérios de quem o emitiu."
+        },
+        {
+            palavras: ["o que e tecnologia da informacao"],
+            resposta: "Tecnologia da Informação, ou TI, envolve o uso de computadores, sistemas, redes e dados para armazenar, processar e transmitir informações."
+        },
+        {
+            palavras: ["o que e computacao em nuvem"],
+            resposta: "Computação em nuvem permite utilizar recursos de processamento, armazenamento e serviços pela internet."
+        },
         {
             palavras: ["o que e inteligencia artificial"],
-            resposta: "Inteligência artificial é uma área da computação que desenvolve sistemas capazes de executar tarefas que normalmente exigem capacidades associadas à inteligência humana."
+            resposta: "Inteligência artificial é uma área da computação que desenvolve sistemas capazes de realizar tarefas que normalmente exigem habilidades como reconhecimento de padrões, previsão e compreensão de linguagem."
         },
         {
             palavras: ["o que e machine learning"],
-            resposta: "Machine learning é uma área da inteligência artificial em que sistemas identificam padrões a partir de dados para realizar previsões ou decisões."
-        },
-        {
-            palavras: ["o que e deep learning"],
-            resposta: "Deep learning é uma área de machine learning que utiliza redes neurais com várias camadas."
-        },
-        {
-            palavras: ["o que e rede neural"],
-            resposta: "Rede neural é um modelo computacional inspirado de forma simplificada em redes de neurônios. Ela é formada por unidades conectadas que processam informações."
-        },
-        {
-            palavras: ["o que e treinamento de ia"],
-            resposta: "Treinamento de IA é o processo de ajustar os parâmetros de um modelo usando dados e métodos de otimização para que ele aprenda padrões."
-        },
-        {
-            palavras: ["o que e dataset"],
-            resposta: "Dataset é um conjunto organizado de dados usado para análise, testes ou treinamento de sistemas."
-        },
-        {
-            palavras: ["o que e token ia"],
-            resposta: "Token é uma unidade de texto processada por um modelo de linguagem. Pode representar uma palavra, parte de uma palavra ou um símbolo."
-        },
-        {
-            palavras: ["o que e llm"],
-            resposta: "LLM significa Large Language Model, ou grande modelo de linguagem. É um modelo treinado com grandes quantidades de dados textuais para compreender e gerar linguagem."
+            resposta: "Machine learning é uma área da inteligência artificial em que sistemas aprendem padrões a partir de dados."
         },
         {
             palavras: ["o que e modelo de linguagem"],
-            resposta: "Modelo de linguagem é um sistema treinado para estimar padrões e relações entre partes de texto e, em muitos casos, gerar respostas."
+            resposta: "Modelo de linguagem é um sistema treinado para reconhecer padrões em textos e produzir ou interpretar linguagem."
         },
         {
-            palavras: ["como criar uma ia"],
-            resposta: "Para criar uma IA, primeiro defina o problema. Depois escolha uma abordagem, organize dados, desenvolva ou selecione um modelo, avalie os resultados e integre o sistema a uma aplicação. Um banco de perguntas e respostas pode criar um assistente simples, mas não equivale ao treinamento de um grande modelo de linguagem."
-        },
-        {
-            palavras: ["ia aprende com exemplos"],
-            resposta: "Modelos de machine learning podem aprender padrões a partir de exemplos durante o treinamento. Um programa comum que apenas procura palavras em uma lista não aprende automaticamente: ele consulta regras e dados já escritos."
+            palavras: ["o que e treinamento de ia"],
+            resposta: "Treinamento de IA é o processo de ajustar um modelo usando dados e métodos computacionais para que ele aprenda padrões."
         },
 
         // --------------------------------------
-        // COMANDOS E TERMINAL
+        // FERRAMENTAS
         // --------------------------------------
 
         {
-            palavras: ["o que e terminal"],
-            resposta: "Terminal é uma interface de texto usada para executar comandos e interagir com o sistema operacional ou ferramentas de desenvolvimento."
+            palavras: ["o que e monaco editor"],
+            resposta: "Monaco Editor é o editor de código utilizado no Visual Studio Code e disponibilizado para uso em aplicações web."
         },
         {
-            palavras: ["o que e cmd"],
-            resposta: "CMD é o Prompt de Comando do Windows, uma interface que permite executar comandos do sistema."
-        },
-        {
-            palavras: ["o que e powershell"],
-            resposta: "PowerShell é um ambiente de linha de comando e linguagem de automação desenvolvido pela Microsoft."
-        },
-        {
-            palavras: ["o que e bash"],
-            resposta: "Bash é um interpretador de comandos muito utilizado em sistemas Linux e em outros ambientes Unix."
-        },
-        {
-            palavras: ["o que faz pwd"],
-            resposta: "pwd mostra o diretório atual no terminal."
-        },
-        {
-            palavras: ["o que faz ls"],
-            resposta: "ls lista arquivos e pastas no diretório atual em sistemas que usam esse comando."
-        },
-        {
-            palavras: ["o que faz cd"],
-            resposta: "cd muda o diretório atual do terminal."
-        },
-        {
-            palavras: ["o que faz mkdir"],
-            resposta: "mkdir cria uma nova pasta."
-        },
-        {
-            palavras: ["o que faz clear"],
-            resposta: "clear limpa o conteúdo visível do terminal em ambientes que oferecem esse comando."
-        },
-
-        // --------------------------------------
-        // EXTENSÕES DE ARQUIVOS
-        // --------------------------------------
-
-        {
-            palavras: ["o que e html arquivo"],
-            resposta: "Arquivos HTML normalmente usam a extensão .html e guardam a estrutura de páginas web."
-        },
-        {
-            palavras: ["o que e arquivo css"],
-            resposta: "Arquivos CSS normalmente usam a extensão .css e guardam as regras de estilo de páginas web."
-        },
-        {
-            palavras: ["o que e arquivo javascript"],
-            resposta: "Arquivos JavaScript normalmente usam a extensão .js."
-        },
-        {
-            palavras: ["o que e arquivo python"],
-            resposta: "Arquivos Python normalmente usam a extensão .py."
-        },
-        {
-            palavras: ["o que e arquivo php"],
-            resposta: "Arquivos PHP normalmente usam a extensão .php."
-        },
-        {
-            palavras: ["o que e arquivo json"],
-            resposta: "Arquivos JSON normalmente usam a extensão .json."
-        },
-        {
-            palavras: ["o que e arquivo md"],
-            resposta: "Arquivos .md são arquivos Markdown, usados para escrever documentação formatada em texto."
-        },
-
-        // --------------------------------------
-        // CRIAÇÃO DE SITES
-        // --------------------------------------
-
-        {
-            palavras: ["como criar um site"],
-            resposta: "Para criar um site simples, você pode começar com três arquivos: index.html para a estrutura, style.css para a aparência e script.js para as interações."
-        },
-        {
-            palavras: ["quais arquivos site"],
-            resposta: "Uma estrutura inicial comum é: index.html, style.css e script.js. Projetos maiores podem ter pastas para imagens, fontes, componentes e outros recursos."
-        },
-        {
-            palavras: ["o que e index html"],
-            resposta: "index.html costuma ser o arquivo principal de uma página ou site estático."
-        },
-        {
-            palavras: ["como conectar css html"],
-            resposta: "Dentro da tag head do HTML, use: <link rel='stylesheet' href='style.css'>."
-        },
-        {
-            palavras: ["como conectar javascript html"],
-            resposta: "Você pode conectar JavaScript com <script src='script.js' defer></script>, normalmente antes do fechamento da tag body ou no head usando defer."
+            palavras: ["o que e console javascript"],
+            resposta: "O console é uma ferramenta usada para exibir mensagens, investigar valores e ajudar a encontrar erros durante o desenvolvimento."
         },
         {
             palavras: ["o que e localstorage"],
-            resposta: "localStorage permite guardar pequenos dados no navegador, mantendo-os mesmo após fechar a página. Não é indicado para guardar senhas ou informações sensíveis."
+            resposta: "localStorage permite guardar dados no navegador para que continuem disponíveis após recarregar a página."
         },
         {
             palavras: ["o que e sessionstorage"],
-            resposta: "sessionStorage guarda dados no navegador durante a sessão daquela aba. Os dados normalmente são removidos quando a sessão termina."
+            resposta: "sessionStorage armazena dados no navegador durante a sessão da aba atual."
         },
         {
-            palavras: ["o que e github pages limitacao"],
-            resposta: "GitHub Pages hospeda sites estáticos. Ele não executa diretamente código de servidor como PHP, Python ou Node.js."
+            palavras: ["o que e npm"],
+            resposta: "npm é um gerenciador de pacotes muito utilizado no ecossistema Node.js."
+        },
+        {
+            palavras: ["o que e terminal"],
+            resposta: "Terminal é uma interface de texto usada para executar comandos e interagir com o sistema operacional."
+        },
+        {
+            palavras: ["o que e cmd"],
+            resposta: "CMD é o interpretador de comandos tradicional do Windows, usado para executar comandos e scripts."
+        },
+        {
+            palavras: ["o que e powershell"],
+            resposta: "PowerShell é um ambiente de linha de comando e automação desenvolvido pela Microsoft."
+        },
+        {
+            palavras: ["o que e vscode"],
+            resposta: "Visual Studio Code é um editor de código gratuito que pode ser ampliado com extensões."
         },
 
         // --------------------------------------
-        // MATEMÁTICA BÁSICA PARA CÓDIGO
+        // SISTEMAS E ARQUIVOS
         // --------------------------------------
 
         {
-            palavras: ["o que significa mais programacao"],
-            resposta: "O operador + pode somar números ou juntar textos, dependendo da linguagem e dos tipos de dados."
+            palavras: ["o que e arquivo"],
+            resposta: "Arquivo é uma unidade de armazenamento de informações, como um documento, imagem, vídeo ou programa."
         },
         {
-            palavras: ["o que significa menos programacao"],
-            resposta: "O operador - representa subtração em operações matemáticas."
+            palavras: ["o que e extensao de arquivo"],
+            resposta: "A extensão indica o tipo ou formato de um arquivo. Exemplos: .html, .css, .js, .py, .php e .txt."
         },
         {
-            palavras: ["o que significa asterisco programacao"],
-            resposta: "Em muitas linguagens, * representa multiplicação. Em outros contextos, pode ter outros significados."
+            palavras: ["o que e pasta"],
+            resposta: "Pasta é uma estrutura usada para organizar arquivos e outras pastas."
         },
         {
-            palavras: ["o que significa barra programacao"],
-            resposta: "Em muitas linguagens, / representa divisão. Em caminhos e expressões regulares, pode ter outros usos."
+            palavras: ["o que e caminho de arquivo"],
+            resposta: "Caminho de arquivo é o endereço que indica onde um arquivo ou pasta está localizado no sistema."
         },
         {
-            palavras: ["o que significa igual igual"],
-            resposta: "Em JavaScript, == compara valores com conversão de tipo. === compara valor e tipo, sendo geralmente preferível para comparações."
+            palavras: ["o que e sistema de arquivos"],
+            resposta: "Sistema de arquivos é a estrutura usada por um sistema operacional para organizar e localizar dados em dispositivos de armazenamento."
+        },
+
+        // --------------------------------------
+        // CONCEITOS DE PRODUTIVIDADE
+        // --------------------------------------
+
+        {
+            palavras: ["o que e documentacao"],
+            resposta: "Documentação é o conjunto de informações que explica como um programa, sistema ou projeto funciona e como utilizá-lo."
         },
         {
-            palavras: ["o que significa diferente"],
-            resposta: "Em JavaScript, !== verifica se dois valores são diferentes ou possuem tipos diferentes."
-        }
+            palavras: ["o que e teste de software"],
+            resposta: "Teste de software verifica se uma aplicação funciona como esperado e ajuda a identificar problemas."
+        },
+        {
+            palavras: ["o que e teste unitario"],
+            resposta: "Teste unitário verifica uma pequena parte isolada do código, como uma função."
+        },
+        {
+            palavras: ["o que e manutencao de software"],
+            resposta: "Manutenção de software envolve corrigir erros, atualizar recursos e melhorar sistemas existentes."
+        },
+        {
+            palavras: ["o que e versao de software"],
+            resposta: "Versão identifica uma edição específica de um software e ajuda a acompanhar suas alterações."
+        },
+
+        // --------------------------------------
+        // FIM DA BASE DE CONHECIMENTO
+        // --------------------------------------
     ];
 
     // ==========================================
-    // 6. EXEMPLOS DE CÓDIGO
+    // 6. BANCO DE EXEMPLOS DE PERGUNTAS
     // ==========================================
 
-    const exemplosCodigo = {
-
-        html: {
-            titulo: "HTML básico",
-            codigo: `<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Meu site</title>
-</head>
-<body>
-    <h1>Olá, mundo!</h1>
-    <p>Meu primeiro site.</p>
-</body>
-</html>`
+    const exemplosPerguntas = [
+        {
+            pergunta: "o que é html",
+            resposta: "HTML é uma linguagem de marcação usada para estruturar páginas web."
         },
-
-        css: {
-            titulo: "CSS básico",
-            codigo: `body {
-    background: #101010;
-    color: white;
-    font-family: Arial, sans-serif;
-}
-
-h1 {
-    color: #438cff;
-}
-
-p {
-    font-size: 16px;
-}`
+        {
+            pergunta: "para que serve css",
+            resposta: "CSS controla a aparência e o layout das páginas web."
         },
-
-        javascript: {
-            titulo: "JavaScript básico",
-            codigo: `const nome = "Ana";
-
-function saudacao() {
-    return "Olá, " + nome + "!";
-}
-
-console.log(saudacao());`
+        {
+            pergunta: "como funciona javascript",
+            resposta: "JavaScript executa instruções e permite criar interatividade em páginas e aplicações."
         },
-
-        python: {
-            titulo: "Python básico",
-            codigo: `nome = input("Digite seu nome: ")
-
-def saudacao(nome):
-    return "Olá, " + nome
-
-print(saudacao(nome))`
+        {
+            pergunta: "como criar um site",
+            resposta: "Você pode começar criando um arquivo index.html, adicionar a estrutura da página e depois usar CSS para estilizar e JavaScript para adicionar interatividade."
         },
-
-        php: {
-            titulo: "PHP básico",
-            codigo: `<?php
-
-$nome = "Ana";
-
-function saudacao($nome) {
-    return "Olá, " . $nome;
-}
-
-echo saudacao($nome);
-
-?>`
+        {
+            pergunta: "como aprender programação",
+            resposta: "Comece com uma linguagem, aprenda os fundamentos e pratique criando pequenos projetos. Evolua gradualmente."
         },
-
-        sql: {
-            titulo: "SQL básico",
-            codigo: `CREATE TABLE usuarios (
-    id INTEGER PRIMARY KEY,
-    nome VARCHAR(100),
-    email VARCHAR(150)
-);
-
-INSERT INTO usuarios (nome, email)
-VALUES ('Ana', 'ana@example.com');
-
-SELECT * FROM usuarios;`
+        {
+            pergunta: "como criar uma funcao",
+            resposta: "Uma função agrupa instruções reutilizáveis. Em JavaScript: function saudacao() { return 'Olá!'; }"
         },
-
-        json: {
-            titulo: "JSON básico",
-            codigo: `{
-    "nome": "Ana",
-    "idade": 20,
-    "ativo": true,
-    "linguagens": [
-        "HTML",
-        "CSS",
-        "JavaScript"
-    ]
-}`
+        {
+            pergunta: "como criar uma variavel",
+            resposta: "Em JavaScript, use let ou const. Exemplo: const nome = 'Ana';"
         },
-
-        node: {
-            titulo: "Node.js básico",
-            codigo: `const http = require("http");
-
-const servidor = http.createServer((req, res) => {
-    res.writeHead(200, {
-        "Content-Type": "text/plain; charset=utf-8"
-    });
-
-    res.end("Olá do servidor!");
-});
-
-servidor.listen(3000);`
+        {
+            pergunta: "como criar um botao",
+            resposta: "Em HTML: <button id='meuBotao'>Clique</button>. Você pode adicionar um evento com JavaScript."
         },
-
-        python_lista: {
-            titulo: "Lista Python",
-            codigo: `frutas = ["maçã", "uva", "banana"]
-
-for fruta in frutas:
-    print(fruta)`
+        {
+            pergunta: "como validar um formulario",
+            resposta: "Você pode verificar os valores dos campos com JavaScript e também usar os atributos de validação do HTML, como required e type='email'."
         },
-
-        javascript_array: {
-            titulo: "Array JavaScript",
-            codigo: `const linguagens = [
-    "JavaScript",
-    "Python",
-    "PHP"
-];
-
-linguagens.forEach((linguagem) => {
-    console.log(linguagem);
-});`
-        },
-
-        javascript_evento: {
-            titulo: "Evento de clique",
-            codigo: `const botao = document.getElementById("meuBotao");
-
-botao.addEventListener("click", () => {
-    alert("Botão clicado!");
-});`
-        },
-
-        javascript_input: {
-            titulo: "Ler um input",
-            codigo: `const campo = document.getElementById("nome");
-const botao = document.getElementById("enviar");
-
-botao.addEventListener("click", () => {
-    const valor = campo.value;
-    console.log(valor);
-});`
-        },
-
-        python_funcao: {
-            titulo: "Função Python",
-            codigo: `def somar(a, b):
-    resultado = a + b
-    return resultado
-
-total = somar(10, 5)
-
-print(total)`
-        },
-
-        python_dicionario: {
-            titulo: "Dicionário Python",
-            codigo: `usuario = {
-    "nome": "Ana",
-    "idade": 20,
-    "cidade": "São Paulo"
-}
-
-print(usuario["nome"])`
-        },
-
-        python_datetime: {
-            titulo: "Data e hora Python",
-            codigo: `import datetime
-
-agora = datetime.datetime.now()
-
-print(agora)
-print(agora.date())
-print(agora.time())`
-        },
-
-        css_flexbox: {
-            titulo: "CSS Flexbox",
-            codigo: `.container {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-}`
-        },
-
-        css_grid: {
-            titulo: "CSS Grid",
-            codigo: `.container {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-}`
-        },
-
-        fetch: {
-            titulo: "Buscar dados de uma API",
-            codigo: `async function carregarDados() {
-    try {
-        const resposta = await fetch(
-            "https://jsonplaceholder.typicode.com/posts"
-        );
-
-        if (!resposta.ok) {
-            throw new Error("Falha na solicitação");
+        {
+            pergunta: "como salvar dados",
+            resposta: "Para dados simples no navegador, você pode utilizar localStorage. Para aplicações com vários usuários, normalmente é necessário um backend e um banco de dados."
         }
+    ];
 
-        const dados = await resposta.json();
-
-        console.log(dados);
-
-    } catch (erro) {
-        console.error("Erro:", erro.message);
-    }
-}
-
-carregarDados();`
-        }
-    };
-
-    // ==========================================
-    // 7. RECONHECIMENTO DE CÓDIGO
+        // ==========================================
+    // 7. ÍNDICE DE CONHECIMENTO
     // ==========================================
 
-    function identificarCodigo(texto) {
-        const t = normalizar(texto);
+    const indiceConhecimento = new Map();
 
-        if (t.includes("exemplo") || t.includes("codigo") || t.includes("como fazer")) {
+    function criarIndice() {
+        conhecimento.forEach((item, index) => {
+            item.palavras.forEach(palavra => {
+                const chave = normalizar(palavra);
 
-            if (t.includes("html")) return "html";
-            if (t.includes("css") && t.includes("grid")) return "css_grid";
-            if (t.includes("css") && t.includes("flex")) return "css_flexbox";
-            if (t.includes("css")) return "css";
+                if (!indiceConhecimento.has(chave)) {
+                    indiceConhecimento.set(chave, []);
+                }
 
-            if (t.includes("python") && t.includes("datetime")) return "python_datetime";
-            if (t.includes("python") && t.includes("dicionario")) return "python_dicionario";
-            if (t.includes("python") && t.includes("lista")) return "python_lista";
-            if (t.includes("python") && t.includes("funcao")) return "python_funcao";
-            if (t.includes("python")) return "python";
-
-            if (t.includes("php")) return "php";
-            if (t.includes("sql")) return "sql";
-            if (t.includes("json")) return "json";
-            if (t.includes("node")) return "node";
-
-            if (t.includes("api") || t.includes("fetch")) return "fetch";
-
-            if (t.includes("input") && t.includes("javascript")) return "javascript_input";
-            if (t.includes("evento") || t.includes("clique")) return "javascript_evento";
-            if (t.includes("array") && t.includes("javascript")) return "javascript_array";
-            if (t.includes("javascript")) return "javascript";
-        }
-
-        return null;
+                indiceConhecimento.get(chave).push(index);
+            });
+        });
     }
 
+    criarIndice();
+
     // ==========================================
-    // 8. PONTUAÇÃO DE SEMELHANÇA
+    // 8. SISTEMA DE PONTUAÇÃO
     // ==========================================
 
     function calcularPontuacao(pergunta, palavrasChave) {
@@ -1409,244 +983,262 @@ carregarDados();`
 
         let pontos = 0;
 
-        for (const chaveOriginal of palavrasChave) {
-            const chave = normalizar(chaveOriginal);
+        palavrasChave.forEach(chave => {
+            const termo = normalizar(chave);
 
-            if (texto === chave) {
+            if (texto === termo) {
                 pontos += 15;
-                continue;
-            }
-
-            if (texto.includes(chave)) {
+            } else if (texto.includes(termo)) {
                 pontos += 8;
-                continue;
             }
 
-            const partes = separarPalavras(chave);
+            const partes = separarPalavras(termo);
 
-            let correspondencias = 0;
-
-            for (const parte of partes) {
+            partes.forEach(parte => {
                 if (palavras.includes(parte)) {
-                    correspondencias++;
+                    pontos += 3;
                 }
-            }
-
-            if (partes.length > 0) {
-                pontos += (correspondencias / partes.length) * 5;
-            }
-        }
+            });
+        });
 
         return pontos;
     }
 
     // ==========================================
-    // 9. ENCONTRAR RESPOSTA
+    // 9. BUSCA NA BASE DE CONHECIMENTO
     // ==========================================
 
-    function procurarResposta(pergunta) {
-        const texto = expandirAbreviacoes(pergunta);
+    function buscarConhecimento(pergunta) {
+        const perguntaNormalizada = expandirAbreviacoes(pergunta);
 
-        let melhorResposta = null;
+        let melhorResultado = null;
         let maiorPontuacao = 0;
 
-        for (const item of conhecimento) {
+        conhecimento.forEach(item => {
             const pontuacao = calcularPontuacao(
-                texto,
+                perguntaNormalizada,
                 item.palavras
             );
 
             if (pontuacao > maiorPontuacao) {
                 maiorPontuacao = pontuacao;
-                melhorResposta = item.resposta;
+                melhorResultado = item;
             }
+        });
+
+        if (maiorPontuacao < 4) {
+            return null;
         }
 
-        if (maiorPontuacao >= 5 && melhorResposta) {
-            return melhorResposta;
-        }
-
-        return null;
+        return {
+            resposta: melhorResultado.resposta,
+            pontuacao: maiorPontuacao,
+            origem: "conhecimento"
+        };
     }
 
     // ==========================================
-    // 10. OPERAÇÕES MATEMÁTICAS SIMPLES
+    // 10. BUSCA NOS EXEMPLOS
     // ==========================================
 
-    function resolverMatematica(pergunta) {
-        const texto = normalizar(pergunta);
+    function buscarExemplo(pergunta) {
+        const perguntaNormalizada = expandirAbreviacoes(pergunta);
 
-        const expressao = texto.match(
-            /(-?\d+(?:[.,]\d+)?)\s*([+\-*/])\s*(-?\d+(?:[.,]\d+)?)/
-        );
+        let melhorResultado = null;
+        let maiorPontuacao = 0;
 
-        if (!expressao) return null;
-
-        const a = Number(expressao[1].replace(",", "."));
-        const operador = expressao[2];
-        const b = Number(expressao[3].replace(",", "."));
-
-        let resultado;
-
-        switch (operador) {
-            case "+":
-                resultado = a + b;
-                break;
-
-            case "-":
-                resultado = a - b;
-                break;
-
-            case "*":
-                resultado = a * b;
-                break;
-
-            case "/":
-                if (b === 0) {
-                    return "Não é possível dividir um número por zero.";
-                }
-
-                resultado = a / b;
-                break;
-
-            default:
-                return null;
-        }
-
-        return "O resultado é: " + resultado;
-    }
-
-    // ==========================================
-    // 11. RESPOSTAS ESPECIAIS
-    // ==========================================
-
-    function respostaEspecial(pergunta) {
-        const texto = normalizar(pergunta);
-
-        if (
-            texto.includes("quantas mensagens") ||
-            texto.includes("limite de mensagens")
-        ) {
-            return `O limite desta conversa é de ${CONFIG.maxMensagens} mensagens enviadas pelo usuário.`;
-        }
-
-        if (
-            texto.includes("quem criou voce") ||
-            texto.includes("quem desenvolveu voce")
-        ) {
-            return "Fui implementada em JavaScript como um projeto de assistente digital chamado ZAVEN.";
-        }
-
-        if (
-            texto.includes("voce aprende") ||
-            texto.includes("aprender sozinha") ||
-            texto.includes("aprende comigo")
-        ) {
-            return "Nesta versão, eu consulto uma base de conhecimento programada. Não treino um modelo neural nem aprendo automaticamente com as conversas.";
-        }
-
-        if (
-            texto.includes("qual linguagem aprender") ||
-            texto.includes("qual linguagem de programacao")
-        ) {
-            return "Depende do seu objetivo. HTML, CSS e JavaScript são uma boa combinação para sites. Python é uma opção versátil para automação e programação geral. PHP também é usado no desenvolvimento web.";
-        }
-
-        if (
-            texto.includes("criar uma ia igual chatgpt") ||
-            texto.includes("criar ia igual voce")
-        ) {
-            return "Criar um sistema parecido com um grande modelo de linguagem exige dados, treinamento, redes neurais, infraestrutura e muitos recursos computacionais. Um assistente com perguntas e respostas é um primeiro projeto, mas tem capacidades bem diferentes.";
-        }
-
-        return null;
-    }
-
-    // ==========================================
-    // 12. GERADOR DE RESPOSTAS
-    // ==========================================
-
-    function gerarResposta(pergunta) {
-        const texto = normalizar(pergunta);
-
-        if (!texto) {
-            return "Digite uma pergunta para eu poder ajudar.";
-        }
-
-        const matematica = resolverMatematica(texto);
-
-        if (matematica) {
-            return matematica;
-        }
-
-        const codigo = identificarCodigo(texto);
-
-        if (codigo && exemplosCodigo[codigo]) {
-            return (
-                "Aqui está um exemplo de " +
-                exemplosCodigo[codigo].titulo +
-                ":\n\n" +
-                exemplosCodigo[codigo].codigo
+        exemplosPerguntas.forEach(item => {
+            const pontuacao = calcularPontuacao(
+                perguntaNormalizada,
+                [item.pergunta]
             );
+
+            if (pontuacao > maiorPontuacao) {
+                maiorPontuacao = pontuacao;
+                melhorResultado = item;
+            }
+        });
+
+        if (!melhorResultado || maiorPontuacao < 5) {
+            return null;
         }
 
-        const especial = respostaEspecial(texto);
+        return {
+            resposta: melhorResultado.resposta,
+            pontuacao: maiorPontuacao,
+            origem: "exemplo"
+        };
+    }
 
-        if (especial) {
-            return especial;
+    // ==========================================
+    // 11. GERADOR DE VARIAÇÕES DE PERGUNTAS
+    // ==========================================
+
+    const variacoesPergunta = [
+        "o que e",
+        "oq e",
+        "me explica",
+        "explique",
+        "qual e",
+        "para que serve",
+        "pra que serve",
+        "como funciona",
+        "como usar",
+        "defina",
+        "fale sobre",
+        "quero saber sobre",
+        "pode explicar",
+        "me ensina",
+        "me fale sobre"
+    ];
+
+    function gerarVariacoes(assunto) {
+        const resultado = [];
+
+        variacoesPergunta.forEach(inicio => {
+            resultado.push(`${inicio} ${assunto}`);
+        });
+
+        return resultado;
+    }
+
+    // ==========================================
+    // 12. IDENTIFICAÇÃO DE SAUDAÇÕES
+    // ==========================================
+
+    function identificarSaudacao(pergunta) {
+        const texto = normalizar(pergunta);
+
+        const saudacoes = [
+            "oi",
+            "ola",
+            "eai",
+            "opa",
+            "bom dia",
+            "boa tarde",
+            "boa noite"
+        ];
+
+        return saudacoes.some(saudacao => {
+            return texto === saudacao ||
+                texto.startsWith(saudacao + " ");
+        });
+    }
+
+    // ==========================================
+    // 13. IDENTIFICAÇÃO DE AGRADECIMENTOS
+    // ==========================================
+
+    function identificarAgradecimento(pergunta) {
+        const texto = normalizar(pergunta);
+
+        const agradecimentos = [
+            "obrigado",
+            "obrigada",
+            "valeu",
+            "agradeco",
+            "muito obrigado"
+        ];
+
+        return agradecimentos.some(termo => {
+            return texto.includes(termo);
+        });
+    }
+
+    // ==========================================
+    // 14. PROCESSADOR PRINCIPAL
+    // ==========================================
+
+    function processarPergunta(pergunta) {
+        if (!pergunta || !String(pergunta).trim()) {
+            return "Digite uma pergunta para começar.";
         }
 
-        const resposta = procurarResposta(texto);
+        const texto = normalizar(pergunta);
 
-        if (resposta) {
-            return resposta;
+        if (identificarSaudacao(texto)) {
+            return "Olá! O que você gostaria de saber hoje?";
+        }
+
+        if (identificarAgradecimento(texto)) {
+            return "Por nada! Pode perguntar quando quiser.";
+        }
+
+        const resultadoConhecimento =
+            buscarConhecimento(texto);
+
+        const resultadoExemplo =
+            buscarExemplo(texto);
+
+        if (
+            resultadoConhecimento &&
+            resultadoExemplo
+        ) {
+            return resultadoConhecimento.pontuacao >=
+                resultadoExemplo.pontuacao
+                ? resultadoConhecimento.resposta
+                : resultadoExemplo.resposta;
+        }
+
+        if (resultadoConhecimento) {
+            return resultadoConhecimento.resposta;
+        }
+
+        if (resultadoExemplo) {
+            return resultadoExemplo.resposta;
         }
 
         return CONFIG.respostaDesconhecida;
     }
 
-    // ==========================================
-    // 13. CRIAÇÃO DE MENSAGENS
+        // ==========================================
+    // 15. CRIAÇÃO DE MENSAGENS
     // ==========================================
 
     function criarMensagem(texto, tipo) {
         const mensagem = document.createElement("div");
 
-        mensagem.className = "message " + tipo;
-
-        const avatar = document.createElement("div");
-        avatar.className = "avatar";
-        avatar.textContent = tipo === "user" ? "U" : "Z";
+        mensagem.className = tipo === "user"
+            ? "message user-message"
+            : "message ai-message";
 
         const conteudo = document.createElement("div");
         conteudo.className = "message-content";
 
-        const textoElemento = document.createElement("div");
-        textoElemento.className = "message-text";
+        // textContent evita interpretar texto digitado
+        // pelo usuário como código HTML.
+        conteudo.textContent = texto;
 
-        textoElemento.textContent = texto;
-
-        conteudo.appendChild(textoElemento);
-        mensagem.appendChild(avatar);
         mensagem.appendChild(conteudo);
-
-        if (messages) {
-            messages.appendChild(mensagem);
-            messages.scrollTop = messages.scrollHeight;
-        }
 
         return mensagem;
     }
 
     // ==========================================
-    // 14. HISTÓRICO
+    // 16. EXIBIR MENSAGEM NO CHAT
     // ==========================================
 
-    function adicionarHistorico(tipo, texto) {
+    function exibirMensagem(texto, tipo) {
+        if (!messages) return;
+
+        const mensagem = criarMensagem(texto, tipo);
+
+        messages.appendChild(mensagem);
+
+        messages.scrollTop = messages.scrollHeight;
+
+        return mensagem;
+    }
+
+    // ==========================================
+    // 17. SALVAR HISTÓRICO
+    // ==========================================
+
+    function salvarHistorico(pergunta, resposta) {
         historico.push({
-            tipo,
-            texto,
-            data: new Date().toISOString()
+            pergunta: pergunta,
+            resposta: resposta,
+            horario: new Date().toISOString()
         });
 
         if (historico.length > CONFIG.maxHistorico) {
@@ -1655,98 +1247,126 @@ carregarDados();`
     }
 
     // ==========================================
-    // 15. CONTADOR DE MENSAGENS
+    // 18. ATUALIZAR CONTADOR DE MENSAGENS
     // ==========================================
 
     function atualizarContador() {
-        const restante = Math.max(
-            0,
-            CONFIG.maxMensagens - quantidadeMensagens
-        );
+        if (!usage) return;
 
-        if (usage) {
-            usage.textContent =
-                `${quantidadeMensagens}/${CONFIG.maxMensagens}`;
-        }
-
-        if (limitMessage) {
-            limitMessage.classList.toggle(
-                "hidden",
-                restante > 0
-            );
-        }
-
-        if (input) {
-            input.disabled =
-                restante <= 0 || processando;
-        }
-
-        if (sendButton) {
-            sendButton.disabled =
-                restante <= 0 || processando;
-        }
+        usage.textContent =
+            `${quantidadeMensagens}/${CONFIG.maxMensagens}`;
     }
 
     // ==========================================
-    // 16. ENVIAR MENSAGEM
+    // 19. CONTROLAR LIMITE DE MENSAGENS
+    // ==========================================
+
+    function verificarLimite() {
+        if (quantidadeMensagens >= CONFIG.maxMensagens) {
+            if (limitMessage) {
+                limitMessage.style.display = "block";
+            }
+
+            if (sendButton) {
+                sendButton.disabled = true;
+            }
+
+            return false;
+        }
+
+        if (limitMessage) {
+            limitMessage.style.display = "none";
+        }
+
+        return true;
+    }
+
+    // ==========================================
+    // 20. MOSTRAR INDICADOR DE RESPOSTA
+    // ==========================================
+
+    function mostrarDigitando() {
+        if (!messages) return null;
+
+        const indicador = document.createElement("div");
+
+        indicador.className = "message ai-message typing";
+        indicador.textContent = "ZAVEN está respondendo...";
+
+        messages.appendChild(indicador);
+
+        messages.scrollTop = messages.scrollHeight;
+
+        return indicador;
+    }
+
+    // ==========================================
+    // 21. ENVIAR PERGUNTA
     // ==========================================
 
     function enviarMensagem() {
-        if (!input || processando) return;
+        if (processando) return;
+
+        if (!input) return;
 
         const pergunta = input.value.trim();
 
         if (!pergunta) return;
 
-        if (quantidadeMensagens >= CONFIG.maxMensagens) {
-            atualizarContador();
-            return;
-        }
-
-        quantidadeMensagens++;
+        if (!verificarLimite()) return;
 
         processando = true;
 
         if (welcome) {
-            welcome.classList.add("hidden");
+            welcome.style.display = "none";
         }
 
-        criarMensagem(pergunta, "user");
-
-        adicionarHistorico("user", pergunta);
+        exibirMensagem(pergunta, "user");
 
         input.value = "";
 
+        const indicador = mostrarDigitando();
+
+        quantidadeMensagens++;
+
         atualizarContador();
 
-        // A resposta é calculada localmente.
-        // Nenhum modelo externo é carregado.
+        const resposta = processarPergunta(pergunta);
 
+        salvarHistorico(pergunta, resposta);
+
+        if (sendButton) {
+            sendButton.disabled = true;
+        }
+
+        // Pequeno atraso visual para indicar processamento.
+        // A resposta continua sendo gerada localmente.
         setTimeout(() => {
-            const resposta = gerarResposta(pergunta);
+            if (indicador) {
+                indicador.remove();
+            }
 
-            criarMensagem(resposta, "assistant");
-
-            adicionarHistorico("assistant", resposta);
+            exibirMensagem(resposta, "ai");
 
             processando = false;
 
-            atualizarContador();
-
-            if (input && quantidadeMensagens < CONFIG.maxMensagens) {
-                input.focus();
+            if (sendButton && verificarLimite()) {
+                sendButton.disabled = false;
             }
 
+            if (input) {
+                input.focus();
+            }
         }, 350);
     }
 
     // ==========================================
-    // 17. NOVA CONVERSA
+    // 22. INICIAR NOVA CONVERSA
     // ==========================================
 
     function novaConversa() {
-        quantidadeMensagens = 0;
         historico = [];
+        quantidadeMensagens = 0;
         processando = false;
 
         if (messages) {
@@ -1754,23 +1374,35 @@ carregarDados();`
         }
 
         if (welcome) {
-            welcome.classList.remove("hidden");
+            welcome.style.display = "block";
         }
-
-        if (limitMessage) {
-            limitMessage.classList.add("hidden");
-        }
-
-        atualizarContador();
 
         if (input) {
             input.value = "";
             input.focus();
         }
+
+        if (limitMessage) {
+            limitMessage.style.display = "none";
+        }
+
+        if (sendButton) {
+            sendButton.disabled = false;
+        }
+
+        atualizarContador();
     }
 
     // ==========================================
-    // 18. EVENTOS DOS BOTÕES
+    // 23. LIMPAR CONVERSA
+    // ==========================================
+
+    function limparConversa() {
+        novaConversa();
+    }
+
+    // ==========================================
+    // 24. EVENTOS DOS BOTÕES
     // ==========================================
 
     if (sendButton) {
@@ -1778,96 +1410,262 @@ carregarDados();`
     }
 
     if (input) {
-        input.addEventListener("keydown", event => {
-            if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
+        input.addEventListener("keydown", evento => {
+            if (
+                evento.key === "Enter" &&
+                !evento.shiftKey
+            ) {
+                evento.preventDefault();
                 enviarMensagem();
             }
         });
     }
 
     if (newChatButton) {
-        newChatButton.addEventListener("click", novaConversa);
+        newChatButton.addEventListener(
+            "click",
+            novaConversa
+        );
     }
 
     if (clearChatButton) {
-        clearChatButton.addEventListener("click", novaConversa);
+        clearChatButton.addEventListener(
+            "click",
+            limparConversa
+        );
     }
 
     if (newChatFromLimit) {
-        newChatFromLimit.addEventListener("click", novaConversa);
+        newChatFromLimit.addEventListener(
+            "click",
+            novaConversa
+        );
     }
 
     // ==========================================
-    // 19. PERGUNTAS SUGERIDAS
+    // 25. INICIALIZAÇÃO
     // ==========================================
 
-    document.querySelectorAll("[data-prompt]").forEach(botao => {
-        botao.addEventListener("click", () => {
-            if (!input) return;
+    atualizarContador();
 
-            input.value = botao.dataset.prompt || "";
+    if (welcome) {
+        welcome.style.display = "block";
+    }
 
-            enviarMensagem();
+    // ==========================================
+    // 26. INFORMAÇÕES DO MOTOR
+    // ==========================================
+
+    function obterEstatisticas() {
+        return {
+            nome: CONFIG.nome,
+            conceitos: conhecimento.length,
+            exemplos: exemplosPerguntas.length,
+            variacoesDePergunta: conhecimento.reduce(
+                (total, item) => {
+                    return total +
+                        gerarVariacoes(item.palavras[0]).length;
+                },
+                0
+            ),
+            mensagensEnviadas: quantidadeMensagens,
+            mensagensDisponiveis:
+                CONFIG.maxMensagens - quantidadeMensagens
+        };
+    }
+
+    // ==========================================
+    // 27. ADICIONAR NOVO CONHECIMENTO
+    // ==========================================
+
+    function adicionarConhecimento(pergunta, resposta) {
+        if (!pergunta || !resposta) {
+            return {
+                sucesso: false,
+                mensagem: "Informe uma pergunta e uma resposta."
+            };
+        }
+
+        const novaPergunta = normalizar(pergunta);
+        const novaResposta = String(resposta).trim();
+
+        if (!novaPergunta || !novaResposta) {
+            return {
+                sucesso: false,
+                mensagem: "Os campos não podem estar vazios."
+            };
+        }
+
+        const existente = conhecimento.find(item =>
+            item.palavras.some(palavra =>
+                normalizar(palavra) === novaPergunta
+            )
+        );
+
+        if (existente) {
+            return {
+                sucesso: false,
+                mensagem: "Esse conhecimento já existe."
+            };
+        }
+
+        conhecimento.push({
+            palavras: [novaPergunta],
+            resposta: novaResposta
         });
-    });
 
-    // ==========================================
-    // 20. INICIALIZAÇÃO
-    // ==========================================
+        const indice = conhecimento.length - 1;
 
-    function iniciar() {
-        atualizarContador();
-
-        if (welcome && !welcome.textContent.trim()) {
-            welcome.textContent = CONFIG.mensagemInicial;
+        if (!indiceConhecimento.has(novaPergunta)) {
+            indiceConhecimento.set(novaPergunta, []);
         }
 
-        if (input) {
-            input.focus();
-        }
+        indiceConhecimento.get(novaPergunta).push(indice);
 
-        console.info("ZAVEN inicializada.");
-        console.info("Motor local de conhecimento ativo.");
-        console.info("Nenhum modelo externo será carregado.");
-        console.info("Total de entradas de conhecimento:", conhecimento.length);
-        console.info("Total de exemplos de código:", Object.keys(exemplosCodigo).length);
+        return {
+            sucesso: true,
+            mensagem: "Novo conhecimento adicionado."
+        };
     }
 
-    iniciar();
+    // ==========================================
+    // 28. CONSULTAR HISTÓRICO
+    // ==========================================
+
+    function obterHistorico() {
+        return historico.map(item => ({
+            pergunta: item.pergunta,
+            resposta: item.resposta,
+            horario: item.horario
+        }));
+    }
 
     // ==========================================
-    // 21. INTERFACE PÚBLICA
+    // 29. EXPORTAR HISTÓRICO
+    // ==========================================
+
+    function exportarHistorico() {
+        const conteudo = JSON.stringify(
+            historico,
+            null,
+            2
+        );
+
+        const arquivo = new Blob(
+            [conteudo],
+            { type: "application/json" }
+        );
+
+        const url = URL.createObjectURL(arquivo);
+
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = "zaven-historico.json";
+
+        document.body.appendChild(link);
+
+        link.click();
+
+        link.remove();
+
+        URL.revokeObjectURL(url);
+
+        return true;
+    }
+
+    // ==========================================
+    // 30. PESQUISAR UM CONCEITO
+    // ==========================================
+
+    function pesquisarConceito(termo) {
+        const busca = normalizar(termo);
+
+        if (!busca) {
+            return [];
+        }
+
+        return conhecimento
+            .filter(item =>
+                item.palavras.some(palavra =>
+                    normalizar(palavra).includes(busca)
+                )
+            )
+            .map(item => ({
+                palavras: [...item.palavras],
+                resposta: item.resposta
+            }));
+    }
+
+    // ==========================================
+    // 31. LISTAR CONCEITOS
+    // ==========================================
+
+    function listarConceitos() {
+        return conhecimento.map(item => ({
+            assunto: item.palavras[0],
+            resposta: item.resposta
+        }));
+    }
+
+    // ==========================================
+    // 32. VERIFICAR ESTADO DO MOTOR
+    // ==========================================
+
+    function verificarEstado() {
+        return {
+            funcionando: true,
+            nome: CONFIG.nome,
+            quantidadeDeConceitos: conhecimento.length,
+            quantidadeDeExemplos: exemplosPerguntas.length,
+            quantidadeDeMensagens: quantidadeMensagens,
+            processando: processando
+        };
+    }
+
+    // ==========================================
+    // 33. API PÚBLICA DA ZAVEN
     // ==========================================
 
     return {
-        enviarMensagem,
-        novaConversa,
-        gerarResposta,
+        perguntar: processarPergunta,
 
-        consultar(pergunta) {
-            return gerarResposta(pergunta);
-        },
+        enviarMensagem: enviarMensagem,
 
-        obterHistorico() {
-            return [...historico];
-        },
+        novaConversa: novaConversa,
 
-        obterEstatisticas() {
-            return {
-                mensagensEnviadas: quantidadeMensagens,
-                limite: CONFIG.maxMensagens,
-                entradasConhecimento: conhecimento.length,
-                exemplosCodigo: Object.keys(exemplosCodigo).length,
-                modeloExterno: false
-            };
-        }
+        limparConversa: limparConversa,
+
+        adicionarConhecimento: adicionarConhecimento,
+
+        pesquisarConceito: pesquisarConceito,
+
+        listarConceitos: listarConceitos,
+
+        obterHistorico: obterHistorico,
+
+        exportarHistorico: exportarHistorico,
+
+        obterEstatisticas: obterEstatisticas,
+
+        verificarEstado: verificarEstado
     };
 
 })();
 
 // ==========================================
-// 22. ACESSO PARA TESTES NO NAVEGADOR
+// 34. DISPONIBILIZAR A ZAVEN NO NAVEGADOR
 // ==========================================
 
 window.ZAVEN = ZAVEN;
+
+// ==========================================
+// 35. MENSAGEM DE INICIALIZAÇÃO
+// ==========================================
+
+console.log("ZAVEN AI inicializada.");
+
+console.log(
+    "Estatísticas:",
+    ZAVEN.obterEstatisticas()
+);

@@ -1,668 +1,536 @@
-```javascript
+
 const SUPABASE_URL = "https://ityvvbskbjskmvzvhasm.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_446y3B93JsHRSV2Yvdz7EA_zK40q7GP";
+const SUPABASE_KEY = "sb_publishable_446y3B93JsHRSV2Yvdz7EA_zK40q7GP";
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-let currentUser = null;
-let selectedFile = null;
-let selectedRecipient = null;
-let messageSubscription = null;
-let mediaRecorder = null;
-let recordedChunks = [];
-let recordedStream = null;
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $ = id => document.getElementById(id);
 
-function showMessage(message) {
-  $("authMessage").textContent = message;
-}
+let user = null;
+let profile = null;
+let currentServer = null;
+let currentChannel = null;
+let realtimeChannel = null;
 
 function escapeHTML(value = "") {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[char]);
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#39;"
+  })[c]);
 }
 
-function safeTextWithHashtags(value = "") {
-  return escapeHTML(value).replace(
-    /#([\p{L}\p{N}_]+)/gu,
-    '<span class="hashtag">#$1</span>'
-  ).replace(/\n/g, "<br>");
+function showError(message) {
+  $("authError").textContent = message;
 }
 
-function switchPage(page) {
-  document.querySelectorAll(".page").forEach(item => item.classList.add("hidden"));
-  document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
+function openModal(title, fields, callback) {
+  $("modalTitle").textContent = title;
+  $("modalContent").innerHTML = fields.map(field => `
+    <input
+      id="modal_${field.id}"
+      placeholder="${escapeHTML(field.placeholder)}"
+      ${field.required === false ? "" : "required"}
+      ${field.type === "select" ? "" : `type="${field.type || "text"}"`}
+    >
+  `).join("");
 
-  const pageElement = $(page + "Page");
-  if (pageElement) pageElement.classList.remove("hidden");
+  if (fields.some(f => f.type === "select")) {
+    $("modalContent").innerHTML = fields.map(field => {
+      if (field.type !== "select") {
+        return `<input id="modal_${field.id}" placeholder="${escapeHTML(field.placeholder)}">`;
+      }
 
-  const button = document.querySelector(`[data-page="${page}"]`);
-  if (button) button.classList.add("active");
+      return `<select id="modal_${field.id}">
+        ${field.options.map(option =>
+          `<option value="${escapeHTML(option.value)}">${escapeHTML(option.label)}</option>`
+        ).join("")}
+      </select>`;
+    }).join("");
+  }
 
-  const titles = {
-    home: "Início",
-    explore: "Explorar",
-    videos: "Vídeos",
-    messages: "Mensagens",
-    profile: "Meu perfil",
-    create: "Criar publicação"
+  $("modalSubmit").onclick = async event => {
+    event.preventDefault();
+    const values = {};
+
+    for (const field of fields) {
+      values[field.id] = $("modal_" + field.id).value.trim();
+      if (field.required !== false && !values[field.id]) return;
+    }
+
+    try {
+      await callback(values);
+      $("modal").close();
+    } catch (error) {
+      alert(error.message);
+    }
   };
 
-  $("pageTitle").textContent = titles[page] || "ZAVEN";
-
-  if (page === "profile") loadProfile();
-  if (page === "videos") loadVideos();
-  if (page === "messages") loadConversations();
+  $("modal").showModal();
 }
 
-document.querySelectorAll(".nav-item").forEach(button => {
-  button.addEventListener("click", () => switchPage(button.dataset.page));
+function setAuthMode(register) {
+  $("loginForm").classList.toggle("hidden", register);
+  $("registerForm").classList.toggle("hidden", !register);
+  $("authSubtitle").textContent = register
+    ? "Crie sua conta ZAVEN"
+    : "Entre na sua conta";
+  $("switchAuth").textContent = register
+    ? "Já tem conta? Entrar"
+    : "Não tem conta? Criar conta";
+  showError("");
+}
+
+$("switchAuth").addEventListener("click", () => {
+  setAuthMode(!$("registerForm").classList.contains("hidden"));
 });
-
-async function ensureProfile(user, username = "") {
-  const { data, error } = await db
-    .from("profiles")
-    .select("id, username, bio")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (error) throw error;
-  if (data) return data;
-
-  const chosenName = username ||
-    user.user_metadata?.username ||
-    user.email?.split("@")[0] ||
-    "usuario";
-
-  const { data: created, error: insertError } = await db
-    .from("profiles")
-    .insert({
-      id: user.id,
-      username: chosenName,
-      bio: ""
-    })
-    .select()
-    .single();
-
-  if (insertError) throw insertError;
-  return created;
-}
-
-async function enterApp(user) {
-  currentUser = user;
-
-  try {
-    const profile = await ensureProfile(user);
-    $("currentUsername").textContent = "@" + profile.username;
-    $("profileName").textContent = "@" + profile.username;
-    $("profileAvatar").textContent = profile.username.charAt(0).toUpperCase();
-    $("authScreen").classList.add("hidden");
-    $("app").classList.remove("hidden");
-    await loadFeed();
-  } catch (error) {
-    showMessage("Erro ao carregar perfil: " + error.message);
-  }
-}
 
 $("loginForm").addEventListener("submit", async event => {
   event.preventDefault();
 
-  const email = $("loginEmail").value.trim();
-  const password = $("loginPassword").value;
-
   const { data, error } = await db.auth.signInWithPassword({
-    email,
-    password
+    email: $("loginEmail").value.trim(),
+    password: $("loginPassword").value
   });
 
-  if (error) {
-    showMessage(error.message);
-    return;
-  }
-
-  await enterApp(data.user);
+  if (error) return showError(error.message);
+  await startApp(data.user);
 });
 
 $("registerForm").addEventListener("submit", async event => {
   event.preventDefault();
 
-  const username = $("registerUsername").value.trim();
+  const username = $("registerName").value.trim();
   const email = $("registerEmail").value.trim();
   const password = $("registerPassword").value;
 
   if (!/^[a-zA-Z0-9_.]{3,24}$/.test(username)) {
-    showMessage("Use de 3 a 24 caracteres no usuário: letras, números, _ ou .");
-    return;
+    return showError("Nome de usuário inválido. Use letras, números, ponto ou _.");
   }
 
   const { data, error } = await db.auth.signUp({
     email,
     password,
-    options: {
-      data: { username }
-    }
+    options: { data: { username } }
   });
 
-  if (error) {
-    showMessage(error.message);
-    return;
-  }
+  if (error) return showError(error.message);
 
   if (data.session && data.user) {
-    try {
-      await ensureProfile(data.user, username);
-      await enterApp(data.user);
-    } catch (profileError) {
-      showMessage(profileError.message);
-    }
+    await startApp(data.user);
   } else {
     $("loginEmail").value = email;
-    showMessage("Conta criada! Confirme seu e-mail e depois entre.");
+    setAuthMode(false);
+    showError("Conta criada. Confirme seu e-mail antes de entrar.");
   }
 });
 
-$("logoutBtn").addEventListener("click", async () => {
-  await db.auth.signOut();
-  currentUser = null;
-  $("app").classList.add("hidden");
-  $("authScreen").classList.remove("hidden");
-});
-
-$("goHomeCreate").addEventListener("click", () => switchPage("home"));
-
-$("mediaFile").addEventListener("change", event => {
-  selectedFile = event.target.files[0] || null;
-  showPreview(selectedFile);
-});
-
-function showPreview(file) {
-  const preview = $("mediaPreview");
-  preview.innerHTML = "";
-
-  if (!file) return;
-
-  const url = URL.createObjectURL(file);
-  const element = document.createElement(
-    file.type.startsWith("video/") ? "video" : "img"
-  );
-
-  element.src = url;
-  if (element.tagName === "VIDEO") {
-    element.controls = true;
-  }
-
-  preview.appendChild(element);
-}
-
-$("recordBtn").addEventListener("click", async () => {
-  if (mediaRecorder && mediaRecorder.state === "recording") {
-    mediaRecorder.stop();
-    $("recordBtn").textContent = "● Gravar vídeo";
-    $("recordStatus").textContent = "Finalizando gravação...";
-    return;
-  }
-
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-    $("recordStatus").textContent = "Seu navegador não oferece suporte à gravação.";
-    return;
-  }
-
-  try {
-    recordedStream = await navigator.mediaDevices.getUserMedia({
-      video: true,
-      audio: true
-    });
-
-    recordedChunks = [];
-
-    const options = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-      ? { mimeType: "video/webm;codecs=vp9" }
-      : { mimeType: "video/webm" };
-
-    mediaRecorder = new MediaRecorder(recordedStream, options);
-
-    mediaRecorder.ondataavailable = event => {
-      if (event.data.size > 0) recordedChunks.push(event.data);
-    };
-
-    mediaRecorder.onstop = () => {
-      const blob = new Blob(recordedChunks, { type: "video/webm" });
-      selectedFile = new File([blob], "zaven-video.webm", {
-        type: "video/webm"
-      });
-
-      $("mediaFile").value = "";
-      showPreview(selectedFile);
-      $("recordStatus").textContent = "Vídeo gravado! Agora você pode publicar.";
-      recordedStream.getTracks().forEach(track => track.stop());
-      recordedStream = null;
-    };
-
-    mediaRecorder.start();
-    $("recordBtn").textContent = "■ Parar gravação";
-    $("recordStatus").textContent = "Gravando... Clique novamente para parar.";
-  } catch (error) {
-    $("recordStatus").textContent = "Não foi possível acessar a câmera: " + error.message;
-  }
-});
-
-async function uploadMedia(file) {
-  const extension = file.name.split(".").pop().toLowerCase();
-  const path = `${currentUser.id}/${crypto.randomUUID()}.${extension}`;
-
-  const { error } = await db.storage
-    .from("publicacoes")
-    .upload(path, file, {
-      cacheControl: "3600",
-      upsert: false
-    });
-
-  if (error) throw error;
-
-  const { data } = db.storage
-    .from("publicacoes")
-    .getPublicUrl(path);
-
-  return data.publicUrl;
-}
-
-$("publishBtn").addEventListener("click", async () => {
-  if (!currentUser) return;
-
-  const content = $("postText").value.trim();
-
-  if (!content && !selectedFile) {
-    alert("Escreva algo ou selecione um arquivo.");
-    return;
-  }
-
-  $("publishBtn").disabled = true;
-  $("publishBtn").textContent = "Publicando...";
-
-  try {
-    let mediaUrl = null;
-    let mediaType = null;
-
-    if (selectedFile) {
-      mediaUrl = await uploadMedia(selectedFile);
-      mediaType = selectedFile.type.startsWith("video/") ? "video" : "image";
-    }
-
-    const { error } = await db.from("posts").insert({
-      user_id: currentUser.id,
-      content,
-      image_url: mediaUrl
-    });
-
-    if (error) throw error;
-
-    $("postText").value = "";
-    $("mediaFile").value = "";
-    $("mediaPreview").innerHTML = "";
-    $("recordStatus").textContent = mediaType
-      ? "Publicação enviada!"
-      : "Publicação criada!";
-
-    selectedFile = null;
-    await loadFeed();
-  } catch (error) {
-    alert("Não foi possível publicar: " + error.message);
-  } finally {
-    $("publishBtn").disabled = false;
-    $("publishBtn").textContent = "Publicar";
-  }
-});
-
-async function getProfiles(userIds) {
-  if (!userIds.length) return {};
+async function startApp(authUser) {
+  user = authUser;
 
   const { data, error } = await db
     .from("profiles")
     .select("id, username")
-    .in("id", userIds);
-
-  if (error) throw error;
-
-  return Object.fromEntries((data || []).map(profile => [
-    profile.id,
-    profile.username
-  ]));
-}
-
-async function renderPosts(container, posts) {
-  container.innerHTML = "";
-
-  if (!posts.length) {
-    container.innerHTML = '<div class="panel">Nenhuma publicação encontrada.</div>';
-    return;
-  }
-
-  const userIds = [...new Set(posts.map(post => post.user_id))];
-  const profiles = await getProfiles(userIds);
-
-  const postIds = posts.map(post => post.id);
-
-  const { data: likes, error: likesError } = await db
-    .from("likes")
-    .select("post_id, user_id")
-    .in("post_id", postIds);
-
-  if (likesError) throw likesError;
-
-  for (const post of posts) {
-    const postLikes = (likes || []).filter(like => like.post_id === post.id);
-    const liked = postLikes.some(like => like.user_id === currentUser.id);
-    const username = profiles[post.user_id] || "Usuário";
-
-    const article = document.createElement("article");
-    article.className = "post-card";
-
-    const mediaUrl = post.image_url || post.media_url || "";
-    const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(mediaUrl);
-
-    article.innerHTML = `
-      <div class="post-header">
-        <span class="post-author">@${escapeHTML(username)}</span>
-        <span class="post-date">${new Date(post.created_at).toLocaleString("pt-BR")}</span>
-      </div>
-      <div class="post-text">${safeTextWithHashtags(post.content || "")}</div>
-      ${mediaUrl ? (
-        isVideo
-          ? `<video class="post-media" src="${escapeHTML(mediaUrl)}" controls playsinline></video>`
-          : `<img class="post-media" src="${escapeHTML(mediaUrl)}" alt="Publicação">`
-      ) : ""}
-      <div class="post-actions">
-        <button class="like-button">${liked ? "♥" : "♡"} ${postLikes.length} Curtidas</button>
-        ${post.user_id === currentUser.id ? '<button class="delete-button">Excluir</button>' : ""}
-      </div>
-    `;
-
-    article.querySelector(".like-button").addEventListener("click", async () => {
-      await toggleLike(post.id, liked);
-      await loadFeed();
-    });
-
-    const deleteButton = article.querySelector(".delete-button");
-    if (deleteButton) {
-      deleteButton.addEventListener("click", async () => {
-        if (!confirm("Deseja excluir esta publicação?")) return;
-
-        const { error } = await db.from("posts")
-          .delete()
-          .eq("id", post.id)
-          .eq("user_id", currentUser.id);
-
-        if (error) {
-          alert(error.message);
-          return;
-        }
-
-        await loadFeed();
-      });
-    }
-
-    container.appendChild(article);
-  }
-}
-
-async function loadFeed() {
-  const { data, error } = await db
-    .from("posts")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(50);
+    .eq("id", user.id)
+    .maybeSingle();
 
   if (error) {
-    $("feed").textContent = error.message;
+    showError("Erro ao carregar perfil: " + error.message);
     return;
   }
 
-  try {
-    await renderPosts($("feed"), data || []);
-  } catch (renderError) {
-    $("feed").textContent = renderError.message;
-  }
+  profile = data || {
+    id: user.id,
+    username: user.user_metadata?.username || user.email.split("@")[0]
+  };
+
+  $("myName").textContent = profile.username;
+  $("myAvatar").textContent = profile.username.charAt(0).toUpperCase();
+
+  $("auth").classList.add("hidden");
+  $("app").classList.remove("hidden");
+
+  await loadServers();
 }
 
-async function toggleLike(postId, alreadyLiked) {
-  if (alreadyLiked) {
-    const { error } = await db.from("likes")
-      .delete()
-      .eq("post_id", postId)
-      .eq("user_id", currentUser.id);
-
-    if (error) alert(error.message);
-  } else {
-    const { error } = await db.from("likes").insert({
-      post_id: postId,
-      user_id: currentUser.id
-    });
-
-    if (error) alert(error.message);
-  }
-}
-
-async function loadVideos() {
-  const { data, error } = await db
-    .from("posts")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(100);
-
-  if (error) {
-    $("videosFeed").textContent = error.message;
-    return;
-  }
-
-  const videos = (data || []).filter(post =>
-    /\.(mp4|webm|mov)(\?|$)/i.test(post.image_url || post.media_url || "")
-  );
-
-  await renderPosts($("videosFeed"), videos);
-}
-
-$("searchBtn").addEventListener("click", async () => {
-  const term = $("hashtagSearch").value.trim().replace(/^#/, "");
-
-  if (!term) {
-    await loadFeed();
-    return;
-  }
-
-  const { data, error } = await db
-    .from("posts")
-    .select("*")
-    .ilike("content", `%${term}%`)
-    .order("created_at", { ascending: false })
-    .limit(50);
-
-  if (error) {
-    $("exploreFeed").textContent = error.message;
-    return;
-  }
-
-  await renderPosts($("exploreFeed"), data || []);
+$("logout").addEventListener("click", async () => {
+  if (realtimeChannel) await db.removeChannel(realtimeChannel);
+  await db.auth.signOut();
+  location.reload();
 });
 
-async function loadProfile() {
-  const { data: profile, error } = await db
-    .from("profiles")
-    .select("username, bio")
-    .eq("id", currentUser.id)
-    .single();
+async function loadServers() {
+  const { data, error } = await db
+    .from("zaven_members")
+    .select("server_id, zaven_servers(id, name)")
+    .eq("user_id", user.id);
 
   if (error) {
-    $("profileBio").textContent = error.message;
+    alert("Erro ao carregar servidores: " + error.message);
     return;
   }
 
-  $("profileName").textContent = "@" + profile.username;
-  $("profileAvatar").textContent = profile.username.charAt(0).toUpperCase();
-  $("profileBio").textContent = profile.bio || "Sem biografia.";
-  $("bioInput").value = profile.bio || "";
+  $("serverList").innerHTML = "";
 
-  const { data: posts, error: postsError } = await db
-    .from("posts")
-    .select("*")
-    .eq("user_id", currentUser.id)
-    .order("created_at", { ascending: false });
+  for (const item of data || []) {
+    const server = item.zaven_servers;
+    if (!server) continue;
 
-  if (postsError) {
-    $("profileFeed").textContent = postsError.message;
-    return;
+    const button = document.createElement("button");
+    button.className = "server-button" +
+      (currentServer?.id === server.id ? " selected" : "");
+    button.title = server.name;
+    button.textContent = server.name.charAt(0).toUpperCase();
+    button.addEventListener("click", () => selectServer(server));
+
+    $("serverList").appendChild(button);
   }
-
-  await renderPosts($("profileFeed"), posts || []);
 }
 
-$("saveBioBtn").addEventListener("click", async () => {
-  const bio = $("bioInput").value.trim();
+$("createServer").addEventListener("click", () => {
+  openModal("Criar servidor", [
+    { id: "name", placeholder: "Nome do servidor" }
+  ], async values => {
+    const { data: server, error } = await db
+      .from("zaven_servers")
+      .insert({ name: values.name, owner_id: user.id })
+      .select()
+      .single();
 
-  const { error } = await db.from("profiles")
-    .update({ bio })
-    .eq("id", currentUser.id);
+    if (error) throw error;
+
+    const { error: memberError } = await db
+      .from("zaven_members")
+      .insert({
+        server_id: server.id,
+        user_id: user.id,
+        role: "owner"
+      });
+
+    if (memberError) throw memberError;
+
+    await loadServers();
+    await selectServer(server);
+  });
+});
+
+$("joinServer").addEventListener("click", () => {
+  openModal("Entrar em servidor", [
+    { id: "invite", placeholder: "Código de convite" }
+  ], async values => {
+    const { data: server, error } = await db
+      .from("zaven_servers")
+      .select("*")
+      .eq("invite_code", values.invite)
+      .single();
+
+    if (error || !server) throw new Error("Convite não encontrado.");
+
+    const { error: joinError } = await db
+      .from("zaven_members")
+      .insert({
+        server_id: server.id,
+        user_id: user.id,
+        role: "member"
+      });
+
+    if (joinError) throw joinError;
+
+    await loadServers();
+    await selectServer(server);
+  });
+});
+
+async function selectServer(server) {
+  currentServer = server;
+  currentChannel = null;
+
+  $("serverName").textContent = server.name;
+  $("channelName").textContent = "Selecione um canal";
+  $("messages").classList.add("hidden");
+  $("messageForm").classList.add("hidden");
+  $("welcome").classList.remove("hidden");
+
+  await loadChannels();
+  await loadMembers();
+  await loadServers();
+}
+
+async function loadChannels() {
+  const { data, error } = await db
+    .from("zaven_channels")
+    .select("*")
+    .eq("server_id", currentServer.id)
+    .order("created_at");
 
   if (error) {
     alert(error.message);
     return;
   }
 
-  $("profileBio").textContent = bio || "Sem biografia.";
-  alert("Biografia atualizada!");
-});
+  $("textChannels").innerHTML = "";
+  $("voiceChannels").innerHTML = "";
 
-async function loadConversations() {
-  $("conversationList").innerHTML =
-    '<p class="post-date">Digite o nome de usuário para abrir uma conversa.</p>';
+  for (const channel of data || []) {
+    const button = document.createElement("button");
+    button.className = "channel-button";
+    button.textContent = (channel.type === "voice" ? "◖ " : "# ") + channel.name;
+
+    button.addEventListener("click", () => {
+      if (channel.type === "voice") {
+        alert("O canal de voz está criado. A conexão WebRTC ainda precisa ser configurada.");
+      } else {
+        selectChannel(channel);
+      }
+    });
+
+    (channel.type === "voice" ? $("voiceChannels") : $("textChannels"))
+      .appendChild(button);
+  }
 }
 
-$("openConversationBtn").addEventListener("click", async () => {
-  const username = $("recipientUsername").value.trim();
+$("createChannel").addEventListener("click", () => {
+  if (!currentServer) return alert("Selecione um servidor primeiro.");
 
-  if (!username) return;
+  openModal("Criar canal", [
+    { id: "name", placeholder: "Nome do canal" },
+    {
+      id: "type",
+      type: "select",
+      options: [
+        { value: "text", label: "Canal de texto" },
+        { value: "voice", label: "Canal de voz" }
+      ]
+    }
+  ], async values => {
+    const { error } = await db.from("zaven_channels").insert({
+      server_id: currentServer.id,
+      name: values.name.toLowerCase().replace(/\s+/g, "-"),
+      type: values.type
+    });
 
-  const { data: profile, error } = await db
-    .from("profiles")
-    .select("id, username")
-    .eq("username", username)
-    .maybeSingle();
+    if (error) throw error;
+    await loadChannels();
+  });
+});
 
-  if (error || !profile) {
-    alert("Usuário não encontrado.");
-    return;
+async function selectChannel(channel) {
+  currentChannel = channel;
+
+  $("channelName").textContent = channel.name;
+  $("welcome").classList.add("hidden");
+  $("messages").classList.remove("hidden");
+  $("messageForm").classList.remove("hidden");
+
+  document.querySelectorAll(".channel-button").forEach(button => {
+    button.classList.toggle("active",
+      button.textContent.trim().endsWith(channel.name));
+  });
+
+  if (realtimeChannel) {
+    await db.removeChannel(realtimeChannel);
   }
 
-  if (profile.id === currentUser.id) {
-    alert("Escolha outro usuário.");
-    return;
-  }
-
-  selectedRecipient = profile;
-  $("chatTitle").textContent = "Conversa com @" + profile.username;
   await loadMessages();
 
-  if (messageSubscription) {
-    await db.removeChannel(messageSubscription);
-  }
-
-  messageSubscription = db.channel("chat-" + currentUser.id + "-" + profile.id)
+  realtimeChannel = db.channel("zaven-channel-" + channel.id)
     .on("postgres_changes", {
       event: "INSERT",
       schema: "public",
-      table: "mensagens"
-    }, payload => {
-      const row = payload.new;
-      if (
-        row.remetente_id === currentUser.id ||
-        row.destinatario_id === currentUser.id
-      ) {
-        loadMessages();
-      }
-    })
+      table: "zaven_messages",
+      filter: "channel_id=eq." + channel.id
+    }, () => loadMessages())
     .subscribe();
-});
+}
 
 async function loadMessages() {
-  if (!selectedRecipient) return;
+  if (!currentChannel) return;
 
-  const { data, error } = await db.from("mensagens")
-    .select("*")
-    .or(
-      `and(remetente_id.eq.${currentUser.id},destinatario_id.eq.${selectedRecipient.id}),and(remetente_id.eq.${selectedRecipient.id},destinatario_id.eq.${currentUser.id})`
-    )
-    .order("created_at", { ascending: true });
+  const { data, error } = await db
+    .from("zaven_messages")
+    .select("id, user_id, content, attachment_url, attachment_name, created_at")
+    .eq("channel_id", currentChannel.id)
+    .order("created_at", { ascending: true })
+    .limit(100);
 
   if (error) {
-    $("chatMessages").textContent =
-      "Não foi possível carregar mensagens. Verifique as colunas da tabela mensagens.";
+    $("messages").textContent = "Erro: " + error.message;
     return;
   }
 
-  $("chatMessages").innerHTML = "";
+  const ids = [...new Set((data || []).map(message => message.user_id))];
 
-  for (const message of data || []) {
-    const element = document.createElement("div");
-    element.className = "chat-message " +
-      (message.remetente_id === currentUser.id ? "mine" : "");
+  let profiles = [];
+  if (ids.length) {
+    const result = await db.from("profiles")
+      .select("id, username")
+      .in("id", ids);
 
-    element.textContent = message.conteudo || message.mensagem || "";
-    $("chatMessages").appendChild(element);
+    if (!result.error) profiles = result.data || [];
   }
 
-  $("chatMessages").scrollTop = $("chatMessages").scrollHeight;
+  $("messages").innerHTML = "";
+
+  for (const message of data || []) {
+    const sender = profiles.find(p => p.id === message.user_id);
+    const name = sender?.username || "Usuário";
+
+    const article = document.createElement("article");
+    article.className = "message";
+
+    const body = document.createElement("div");
+    body.className = "message-body";
+
+    const meta = document.createElement("div");
+    meta.className = "message-meta";
+
+    const time = new Date(message.created_at).toLocaleString("pt-BR");
+
+    meta.textContent = name + " ";
+    const date = document.createElement("time");
+    date.textContent = time;
+    meta.appendChild(date);
+
+    const content = document.createElement("div");
+    content.className = "message-content";
+    content.textContent = message.content;
+
+    body.append(meta, content);
+
+    if (message.attachment_url) {
+      const file = document.createElement("a");
+      file.href = message.attachment_url;
+      file.target = "_blank";
+      file.rel = "noopener noreferrer";
+      file.textContent = "📎 " + (message.attachment_name || "Abrir anexo");
+      body.appendChild(file);
+    }
+
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    avatar.textContent = name.charAt(0).toUpperCase();
+
+    article.append(avatar, body);
+    $("messages").appendChild(article);
+  }
+
+  $("messages").scrollTop = $("messages").scrollHeight;
 }
 
 $("messageForm").addEventListener("submit", async event => {
   event.preventDefault();
 
-  if (!selectedRecipient) {
-    alert("Abra uma conversa primeiro.");
-    return;
-  }
+  if (!currentChannel) return;
 
   const content = $("messageInput").value.trim();
-  if (!content) return;
+  const file = $("attachment").files[0];
 
-  const { error } = await db.from("mensagens").insert({
-    remetente_id: currentUser.id,
-    destinatario_id: selectedRecipient.id,
-    conteudo: content
-  });
+  if (!content && !file) return;
+
+  let attachmentUrl = null;
+  let attachmentName = null;
+
+  try {
+    if (file) {
+      if (file.size > 10 * 1024 * 1024) {
+        throw new Error("O arquivo deve ter no máximo 10 MB.");
+      }
+
+      const path = user.id + "/" + crypto.randomUUID() + "-" +
+        file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+
+      const { error: uploadError } = await db.storage
+        .from("zaven-files")
+        .upload(path, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: signed, error: signedError } = await db.storage
+        .from("zaven-files")
+        .createSignedUrl(path, 60 * 60 * 24);
+
+      if (signedError) throw signedError;
+
+      attachmentUrl = signed.signedUrl;
+      attachmentName = file.name;
+    }
+
+    const { error } = await db.from("zaven_messages").insert({
+      channel_id: currentChannel.id,
+      user_id: user.id,
+      content,
+      attachment_url: attachmentUrl,
+      attachment_name: attachmentName
+    });
+
+    if (error) throw error;
+
+    $("messageInput").value = "";
+    $("attachment").value = "";
+    await loadMessages();
+  } catch (error) {
+    alert("Não foi possível enviar: " + error.message);
+  }
+});
+
+async function loadMembers() {
+  if (!currentServer) return;
+
+  const { data, error } = await db
+    .from("zaven_members")
+    .select("user_id")
+    .eq("server_id", currentServer.id);
 
   if (error) {
-    alert("Erro ao enviar: " + error.message);
+    $("memberList").textContent = error.message;
     return;
   }
 
-  $("messageInput").value = "";
-  await loadMessages();
-});
+  const ids = (data || []).map(item => item.user_id);
+  $("memberList").innerHTML = "";
 
-$("endCallBtn").addEventListener("click", () => {
-  if (recordedStream) {
-    recordedStream.getTracks().forEach(track => track.stop());
-    recordedStream = null;
+  if (!ids.length) return;
+
+  const { data: people, error: profileError } = await db
+    .from("profiles")
+    .select("id, username")
+    .in("id", ids);
+
+  if (profileError) {
+    $("memberList").textContent = profileError.message;
+    return;
   }
 
-  $("callPanel").classList.add("hidden");
+  for (const person of people || []) {
+    const member = document.createElement("div");
+    member.className = "member";
+
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    avatar.textContent = person.username.charAt(0).toUpperCase();
+
+    const name = document.createElement("span");
+    name.textContent = person.username;
+
+    member.append(avatar, name);
+    $("memberList").appendChild(member);
+  }
+}
+
+$("toggleMembers").addEventListener("click", () => {
+  $("membersPanel").classList.toggle("hidden");
 });
 
-/*
-  Inicialização de sessão.
-*/
 async function initialize() {
-  const { data } = await db.auth.getSession();
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+    showError(error.message);
+    return;
+  }
 
   if (data.session?.user) {
-    await enterApp(data.session.user);
+    await startApp(data.session.user);
   }
 }
 
 initialize();
-```

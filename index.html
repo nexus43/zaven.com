@@ -4,206 +4,110 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Zaven</title>
+  <title>ZAVEN</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
-  <section id="authScreen" class="auth-screen">
-    <div class="auth-card">
+  <section id="auth" class="auth">
+    <div class="auth-box">
+      <div class="logo">Z</div>
+      <h1>ZAVEN</h1>
+      <p id="authSubtitle">Entre na sua conta</p>
 
-      <div class="brand">
-        <span class="brand-icon">Z</span> ZAVEN
-      </div>
+      <form id="loginForm">
+        <input id="loginEmail" type="email" placeholder="E-mail" required>
+        <input id="loginPassword" type="password" placeholder="Senha" required>
+        <button class="primary">Entrar</button>
+      </form>
 
-      <!-- LOGIN -->
-      <div id="loginSection">
-        <h1>Bem-vindo de volta.</h1>
-        <p>Entre na sua conta ZAVEN.</p>
+      <form id="registerForm" class="hidden">
+        <input id="registerName" placeholder="Nome de usuário" required>
+        <input id="registerEmail" type="email" placeholder="E-mail" required>
+        <input id="registerPassword" type="password" placeholder="Senha (mínimo 6 caracteres)" minlength="6" required>
+        <button class="primary">Criar conta</button>
+      </form>
 
-        <form id="loginForm">
-          <label for="loginEmail">E-mail</label>
-          <input id="loginEmail" type="email" placeholder="seu@email.com" required>
-
-          <label for="loginPassword">Senha</label>
-          <input id="loginPassword" type="password" placeholder="Sua senha" required>
-
-          <button type="submit" class="primary-btn auth-submit">
-            Entrar na conta
-          </button>
-        </form>
-
-        <p class="switch-text">
-          Ainda não tem uma conta?
-          <button type="button" id="showRegister" class="link-btn">
-            Criar conta
-          </button>
-        </p>
-      </div>
-
-      <!-- CADASTRO -->
-      <div id="registerSection" class="hidden">
-        <h1>Crie sua conta.</h1>
-        <p>Faça parte da comunidade ZAVEN.</p>
-
-        <form id="registerForm">
-          <label for="registerUsername">Nome de usuário</label>
-          <input id="registerUsername" type="text" placeholder="Seu usuário" required>
-
-          <label for="registerEmail">E-mail</label>
-          <input id="registerEmail" type="email" placeholder="seu@email.com" required>
-
-          <label for="registerPassword">Senha</label>
-          <input id="registerPassword" type="password" placeholder="Mínimo de 6 caracteres" minlength="6" required>
-
-          <button type="submit" class="primary-btn auth-submit">
-            Criar minha conta
-          </button>
-        </form>
-
-        <p class="switch-text">
-          Já tem uma conta?
-          <button type="button" id="showLogin" class="link-btn">
-            Entrar
-          </button>
-        </p>
-      </div>
-
-      <p id="authMessage" class="message"></p>
+      <p id="authError" class="error"></p>
+      <button id="switchAuth" class="text-button">Não tem conta? Criar conta</button>
     </div>
   </section>
 
   <div id="app" class="app hidden">
-    <aside class="sidebar">
-      <div class="brand"><span class="brand-icon">Z</span> ZAVEN</div>
-      <nav>
-        <button data-page="home" class="nav-item active">⌂ <span>Início</span></button>
-        <button data-page="explore" class="nav-item">⌕ <span>Explorar</span></button>
-        <button data-page="videos" class="nav-item">▷ <span>Vídeos</span></button>
-        <button data-page="messages" class="nav-item">✉ <span>Mensagens</span></button>
-        <button data-page="profile" class="nav-item">◉ <span>Meu perfil</span></button>
-        <button data-page="create" class="nav-item">＋ <span>Criar publicação</span></button>
-      </nav>
-      <button id="logoutBtn" class="logout-btn">Sair da conta</button>
+    <aside class="servers">
+      <button class="server-logo home-server" title="Início">Z</button>
+      <div class="server-separator"></div>
+      <div id="serverList"></div>
+      <button id="createServer" class="server-add" title="Criar servidor">+</button>
+      <button id="joinServer" class="server-add" title="Entrar com convite">↗</button>
     </aside>
 
-    <main class="main-content">
-      <header class="topbar">
-        <h2 id="pageTitle">Início</h2>
-        <span id="currentUsername" class="user-label"></span>
+    <aside class="channels">
+      <header class="server-header">
+        <span id="serverName">Selecione um servidor</span>
+        <button id="serverMenu" title="Opções">⌄</button>
+      </header>
+      <div class="channel-scroll">
+        <div class="category-title">CANAIS DE TEXTO</div>
+        <div id="textChannels"></div>
+        <div class="category-title">CANAIS DE VOZ</div>
+        <div id="voiceChannels"></div>
+        <button id="createChannel" class="channel-add">＋ Criar canal</button>
+      </div>
+      <footer class="account">
+        <div class="avatar" id="myAvatar">Z</div>
+        <div class="account-info">
+          <strong id="myName">Usuário</strong>
+          <small>Online</small>
+        </div>
+        <button id="logout" title="Sair">⇥</button>
+      </footer>
+    </aside>
+
+    <main class="chat">
+      <header class="chat-header">
+        <span class="hash">#</span>
+        <strong id="channelName">bem-vindo</strong>
+        <div class="chat-header-actions">
+          <button title="Notificações">♢</button>
+          <button title="Membros" id="toggleMembers">☷</button>
+        </div>
       </header>
 
-      <section id="homePage" class="page">
-        <div class="composer">
-          <h3>Compartilhe algo</h3>
-          <textarea id="postText" placeholder="O que está acontecendo? Use #hashtags"></textarea>
-          <div class="composer-actions">
-            <label class="file-label">＋ Arquivo
-              <input id="mediaFile" type="file" accept="image/*,video/*">
-            </label>
-            <button id="recordBtn" class="secondary-btn">● Gravar vídeo</button>
-            <button id="publishBtn" class="primary-btn">Publicar</button>
-          </div>
-          <div id="mediaPreview"></div>
-          <p id="recordStatus" class="message"></p>
-        </div>
-        <div id="feed" class="feed"></div>
-      </section>
+      <div id="welcome" class="welcome">
+        <div class="welcome-icon">#</div>
+        <h2>Bem-vindo à ZAVEN</h2>
+        <p>Selecione um servidor e um canal para começar.</p>
+      </div>
 
-      <section id="explorePage" class="page hidden">
-        <div class="panel">
-          <h3>Explorar publicações</h3>
-          <input id="hashtagSearch" placeholder="Pesquisar #hashtag ou usuário">
-          <button id="searchBtn" class="primary-btn">Pesquisar</button>
-        </div>
-        <div id="exploreFeed" class="feed"></div>
-      </section>
+      <div id="messages" class="messages hidden"></div>
 
-      <section id="videosPage" class="page hidden">
-        <h3>Vídeos da comunidade</h3>
-        <div id="videosFeed" class="feed"></div>
-      </section>
-
-      <section id="messagesPage" class="page hidden">
-        <div class="messages-layout">
-          <div class="panel">
-            <h3>Nova conversa</h3>
-            <input id="recipientUsername" placeholder="Nome de usuário">
-            <button id="openConversationBtn" class="primary-btn">Abrir conversa</button>
-            <div id="conversationList"></div>
-          </div>
-          <div class="chat panel">
-            <h3 id="chatTitle">Selecione uma conversa</h3>
-            <div id="chatMessages" class="chat-messages"></div>
-            <form id="messageForm" class="message-form">
-              <input id="messageInput" placeholder="Escreva uma mensagem..." autocomplete="off">
-              <button class="primary-btn">Enviar</button>
-            </form>
-          </div>
-        </div>
-      </section>
-
-      <section id="profilePage" class="page hidden">
-        <div class="panel profile-panel">
-          <div class="profile-avatar" id="profileAvatar">Z</div>
-          <h2 id="profileName">Meu perfil</h2>
-          <p id="profileBio">Bem-vindo à ZAVEN.</p>
-          <input id="bioInput" maxlength="160" placeholder="Escreva sua biografia">
-          <button id="saveBioBtn" class="primary-btn">Salvar biografia</button>
-          <div id="profileFeed" class="feed"></div>
-        </div>
-      </section>
-
-      <section id="createPage" class="page hidden">
-        <div class="panel">
-          <h3>Nova publicação</h3>
-          <p>Você pode criar uma publicação pelo feed inicial.</p>
-          <button id="goHomeCreate" class="primary-btn">Ir para o feed</button>
-        </div>
-      </section>
+      <form id="messageForm" class="message-composer hidden">
+        <label class="attach" title="Anexar arquivo">
+          +
+          <input id="attachment" type="file" hidden>
+        </label>
+        <input id="messageInput" placeholder="Enviar mensagem..." autocomplete="off">
+        <button class="send">➤</button>
+      </form>
     </main>
 
-    <aside class="rightbar">
-      <div class="panel">
-        <h3>Sobre a ZAVEN</h3>
-        <p>Um espaço para compartilhar ideias e conectar pessoas.</p>
-      </div>
-      <div class="panel">
-        <h3>Privacidade</h3>
-        <p>Compartilhe apenas com pessoas em quem confia.</p>
-      </div>
+    <aside id="membersPanel" class="members">
+      <h3>MEMBROS</h3>
+      <div id="memberList"></div>
     </aside>
   </div>
 
-  <div id="callPanel" class="call-panel hidden">
-    <h3>Chamada de vídeo</h3>
-    <video id="localVideo" autoplay muted playsinline></video>
-    <video id="remoteVideo" autoplay playsinline></video>
-    <p id="callStatus">Aguardando configuração da chamada.</p>
-    <button id="endCallBtn" class="secondary-btn">Fechar câmera</button>
-  </div>
+  <dialog id="modal">
+    <form method="dialog" class="modal-box">
+      <button class="modal-close" value="cancel">×</button>
+      <h2 id="modalTitle">Criar servidor</h2>
+      <div id="modalContent"></div>
+      <button id="modalSubmit" class="primary" value="default">Continuar</button>
+    </form>
+  </dialog>
 
   <script src="script.js"></script>
-
-  <script>
-    const loginSection = document.getElementById("loginSection");
-    const registerSection = document.getElementById("registerSection");
-    const authMessage = document.getElementById("authMessage");
-
-    document.getElementById("showRegister").addEventListener("click", () => {
-      loginSection.classList.add("hidden");
-      registerSection.classList.remove("hidden");
-      authMessage.textContent = "";
-    });
-
-    document.getElementById("showLogin").addEventListener("click", () => {
-      registerSection.classList.add("hidden");
-      loginSection.classList.remove("hidden");
-      authMessage.textContent = "";
-    });
-  </script>
-
 </body>
 </html>
-```

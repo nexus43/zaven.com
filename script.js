@@ -1,12 +1,8 @@
-
 "use strict";
 
 // ========================================
-// ZAVEN - CONFIGURAÇÃO DO SUPABASE
+// ZAVEN - SUPABASE
 // ========================================
-
-// Use sua Project URL e sua chave pública.
-// Nunca coloque a chave service_role no frontend.
 
 const SUPABASE_URL = "https://ityvvbskbjskmvzvhasm.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_446y3B93JsHRSV2Yvdz7EA_zK40q7GP";
@@ -21,7 +17,7 @@ const db = configured && window.supabase
   : null;
 
 // ========================================
-// ELEMENTOS HTML
+// ELEMENTOS
 // ========================================
 
 const authSection = document.getElementById("auth-section");
@@ -75,11 +71,21 @@ function friendlyError(error) {
   const message = error?.message || "Ocorreu um erro inesperado.";
   const lower = message.toLowerCase();
 
-  if (message.includes("Invalid login credentials")) {
+  if (
+    lower.includes("email not confirmed") ||
+    lower.includes("email_not_confirmed")
+  ) {
+    return "Seu e-mail ainda não foi confirmado. Confira sua caixa de entrada e clique no link enviado pela ZAVEN.";
+  }
+
+  if (
+    lower.includes("invalid login credentials") ||
+    lower.includes("invalid_credentials")
+  ) {
     return "E-mail ou senha incorretos.";
   }
 
-  if (message.includes("User already registered")) {
+  if (lower.includes("user already registered")) {
     return "Este e-mail já possui uma conta.";
   }
 
@@ -110,6 +116,7 @@ function setButtonLoading(form, loading, loadingText) {
   if (!form) return;
 
   const button = form.querySelector('button[type="submit"]');
+
   if (!button) return;
 
   if (loading) {
@@ -126,7 +133,7 @@ function setButtonLoading(form, loading, loadingText) {
 }
 
 // ========================================
-// VALIDAR CONEXÃO
+// CONEXÃO
 // ========================================
 
 function checkDatabase() {
@@ -141,7 +148,7 @@ function checkDatabase() {
 }
 
 // ========================================
-// LOGIN E CADASTRO
+// ALTERNAR LOGIN E CADASTRO
 // ========================================
 
 function setAuthMode(mode) {
@@ -186,8 +193,6 @@ async function ensureProfile(user) {
     throw new Error("Usuário não autenticado.");
   }
 
-  // Primeiro tenta encontrar o perfil existente.
-
   const { data: existingProfile, error: searchError } = await db
     .from("profiles")
     .select("id, username")
@@ -200,15 +205,13 @@ async function ensureProfile(user) {
     return existingProfile.username;
   }
 
-  // Se não existir, cria um perfil.
-
   let username = generateUsername(user);
 
   const { data: newProfile, error: insertError } = await db
     .from("profiles")
     .insert({
       id: user.id,
-      username: username,
+      username,
       bio: ""
     })
     .select("id, username")
@@ -217,8 +220,6 @@ async function ensureProfile(user) {
   if (!insertError) {
     return newProfile.username;
   }
-
-  // Se o nome já estiver ocupado, tenta um nome exclusivo.
 
   if (
     insertError.code === "23505" ||
@@ -274,7 +275,7 @@ function showLoggedOut() {
   appSection.classList.add("hidden");
   logoutButton.classList.add("hidden");
 
-  headerStatus.textContent = "Conecte-se ao mundo";
+  headerStatus.textContent = "Sua comunidade digital";
 
   postsList.replaceChildren();
   showFeedMessage("");
@@ -341,24 +342,39 @@ registerForm.addEventListener("submit", async (event) => {
 
     if (error) throw error;
 
-    if (data.session && data.user) {
-      const savedUsername = await ensureProfile(data.user);
+    registerForm.reset();
 
-      updateUserInterface(data.user, savedUsername);
+    /*
+      Se o Supabase retornar uma sessão,
+      significa que a confirmação por e-mail
+      provavelmente está desativada no projeto.
 
-      registerForm.reset();
+      Não vamos entrar automaticamente.
+    */
 
-      await loadPosts();
+    if (data.session) {
+      await db.auth.signOut();
 
-      showFeedMessage("Bem-vindo à ZAVEN!");
-    } else {
-      registerForm.reset();
       setAuthMode("login");
 
       showAuthMessage(
-        "Conta criada! Confirme seu e-mail e depois faça login."
+        "Sua conta foi criada, mas a confirmação por e-mail está desativada no Supabase. Ative a opção Confirm email nas configurações de autenticação para enviar o e-mail de verificação.",
+        true
       );
+
+      return;
     }
+
+    setAuthMode("login");
+
+    showAuthMessage(
+      "Conta criada com sucesso! Enviamos um link de confirmação para " +
+      email +
+      ". Verifique sua caixa de entrada e também a pasta de spam. Depois, volte aqui para fazer login."
+    );
+
+    document.getElementById("login-email").value = email;
+
   } catch (error) {
     console.error("Erro no cadastro:", error);
     showAuthMessage(friendlyError(error), true);
@@ -403,7 +419,8 @@ loginForm.addEventListener("submit", async (event) => {
 
     await loadPosts();
 
-    showFeedMessage("Login realizado com sucesso!");
+    showFeedMessage("Bem-vindo à ZAVEN!");
+
   } catch (error) {
     console.error("Erro no login:", error);
     showAuthMessage(friendlyError(error), true);
@@ -430,6 +447,7 @@ logoutButton.addEventListener("click", async () => {
     setAuthMode("login");
 
     showAuthMessage("Você saiu da sua conta.");
+
   } catch (error) {
     console.error("Erro ao sair:", error);
     showFeedMessage(friendlyError(error), true);
@@ -455,7 +473,10 @@ postForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   if (!db || !currentUser) {
-    showFeedMessage("Entre na sua conta para publicar.", true);
+    showFeedMessage(
+      "Entre na sua conta para publicar.",
+      true
+    );
     return;
   }
 
@@ -498,6 +519,7 @@ postForm.addEventListener("submit", async (event) => {
     showFeedMessage("Publicação criada com sucesso!");
 
     await loadPosts();
+
   } catch (error) {
     console.error("Erro ao publicar:", error);
     showFeedMessage(friendlyError(error), true);
@@ -540,8 +562,6 @@ async function loadPosts() {
   postsList.appendChild(loading);
 
   try {
-    // Buscar publicações.
-
     const { data: posts, error: postsError } = await db
       .from("posts")
       .select("id, user_id, content, created_at")
@@ -565,8 +585,6 @@ async function loadPosts() {
     const userIds = [...new Set(posts.map(post => post.user_id))];
     const postIds = posts.map(post => post.id);
 
-    // Buscar os perfis dos autores.
-
     const { data: profiles, error: profilesError } = await db
       .from("profiles")
       .select("id, username")
@@ -574,16 +592,12 @@ async function loadPosts() {
 
     if (profilesError) throw profilesError;
 
-    // Buscar as curtidas.
-
     const { data: likes, error: likesError } = await db
       .from("likes")
       .select("post_id, user_id")
       .in("post_id", postIds);
 
     if (likesError) throw likesError;
-
-    // Organizar os dados.
 
     const profileMap = new Map(
       (profiles || []).map(profile => [profile.id, profile])
@@ -607,6 +621,7 @@ async function loadPosts() {
 
       postsList.appendChild(createPostElement(post));
     });
+
   } catch (error) {
     console.error("Erro ao carregar feed:", error);
 
@@ -622,7 +637,7 @@ async function loadPosts() {
 }
 
 // ========================================
-// CRIAR ELEMENTO DE PUBLICAÇÃO
+// CRIAR PUBLICAÇÃO NA TELA
 // ========================================
 
 function createPostElement(post) {
@@ -636,7 +651,7 @@ function createPostElement(post) {
   const article = document.createElement("article");
   article.className = "post";
 
-  // Cabeçalho.
+  // Cabeçalho
 
   const header = document.createElement("div");
   header.className = "post-header";
@@ -658,13 +673,13 @@ function createPostElement(post) {
   author.append(authorName, date);
   header.append(avatar, author);
 
-  // Conteúdo.
+  // Conteúdo
 
   const content = document.createElement("p");
   content.className = "post-content";
   content.textContent = post.content;
 
-  // Ações.
+  // Ações
 
   const actions = document.createElement("div");
   actions.className = "post-actions";
@@ -683,7 +698,7 @@ function createPostElement(post) {
 
   actions.appendChild(likeButton);
 
-  // Excluir apenas as próprias publicações.
+  // Excluir somente as próprias publicações
 
   if (currentUser && post.user_id === currentUser.id) {
     const deleteButton = document.createElement("button");
@@ -740,6 +755,7 @@ async function toggleLike(postId, alreadyLiked, button) {
     if (result.error) throw result.error;
 
     await loadPosts();
+
   } catch (error) {
     console.error("Erro ao atualizar curtida:", error);
     showFeedMessage(friendlyError(error), true);
@@ -775,6 +791,7 @@ async function deletePost(postId, button) {
     showFeedMessage("Publicação excluída.");
 
     await loadPosts();
+
   } catch (error) {
     console.error("Erro ao excluir publicação:", error);
     showFeedMessage(friendlyError(error), true);
@@ -794,7 +811,7 @@ refreshButton.addEventListener("click", async () => {
   await loadPosts();
 
   refreshButton.disabled = false;
-  refreshButton.textContent = "Atualizar";
+  refreshButton.textContent = "↻ Atualizar";
 });
 
 // ========================================
@@ -826,6 +843,7 @@ async function initializeZaven() {
     } else {
       showLoggedOut();
     }
+
   } catch (error) {
     console.error("Erro ao iniciar ZAVEN:", error);
 
@@ -849,7 +867,7 @@ if (db) {
 }
 
 // ========================================
-// INICIAR ZAVEN
+// INICIAR
 // ========================================
 
 initializeZaven();

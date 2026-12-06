@@ -4,62 +4,138 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZAVEN AI</title>
+  <meta name="theme-color" content="#090b10">
+  <title>ZAVEN AI — Criador de Sites</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
   <div class="app">
+
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-logo">N</div>
-        <span>ZAVEN <strong>AI</strong></span>
+        <div class="brand-icon">N</div>
+        <span>ZAVEN<span class="brand-ai"> AI</span></span>
       </div>
 
-      <div class="sidebar-info">
-        <span class="status-indicator"></span>
-        Inteligência JavaScript
+      <button class="new-chat" id="newChat">
+        <span>＋</span> Nova conversa
+      </button>
+
+      <div class="sidebar-section">
+        <p class="sidebar-label">FERRAMENTAS</p>
+
+        <div class="sidebar-item active">
+          <span>✧</span>
+          Criador de sites
+        </div>
+
+        <div class="sidebar-item">
+          <span>⌘</span>
+          Desenvolvimento
+        </div>
+
+        <div class="sidebar-item">
+          <span>◇</span>
+          Conhecimento
+        </div>
       </div>
 
       <div class="sidebar-bottom">
-        <span>ZAVEN AI</span>
-        <small>Versão 1.0</small>
+        <div class="status">
+          <span class="status-dot"></span>
+          Sistema ativo
+        </div>
+        <div class="version">ZAVEN AI • 1.0</div>
       </div>
     </aside>
 
     <main class="main">
+
       <header class="topbar">
-        <span>Assistente</span>
-        <span class="topbar-version">ZAVEN AI 1.0</span>
+        <div class="topbar-left">
+          <span class="mobile-brand">ZAVEN AI</span>
+          <span class="page-name">Criador de sites</span>
+        </div>
+
+        <div class="topbar-right">
+          <span class="plan-label">VERSÃO GRATUITA</span>
+          <div class="profile">Z</div>
+        </div>
       </header>
 
-      <section class="chat" id="chat">
+      <section class="chat-area">
+
         <div class="welcome" id="welcome">
-          <div class="welcome-logo">N</div>
-          <h1>Como posso ajudar?</h1>
-          <p>
-            Converse comigo, tire dúvidas e aprenda programação.
+          <div class="welcome-icon">N</div>
+
+          <p class="eyebrow">ZAVEN AI • CRIADOR DE SITES</p>
+
+          <h1>O que vamos criar<br>hoje?</h1>
+
+          <p class="welcome-description">
+            Descreva sua ideia e comece a planejar seu próximo projeto.
           </p>
+
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Quero criar um site profissional para uma empresa de tecnologia">
+              <span>⌘</span>
+              Site para empresa
+            </button>
+
+            <button class="suggestion" data-prompt="Me ensine HTML e CSS com um exemplo prático">
+              <span>〈/〉</span>
+              Aprender programação
+            </button>
+
+            <button class="suggestion" data-prompt="Explique como funciona o desenvolvimento back-end">
+              <span>◇</span>
+              Desenvolvimento back-end
+            </button>
+
+            <button class="suggestion" data-prompt="Quero criar uma página de login com HTML, CSS e JavaScript">
+              <span>▤</span>
+              Criar página de login
+            </button>
+          </div>
         </div>
 
         <div class="messages" id="messages"></div>
-      </section>
 
-      <footer class="composer-area">
-        <div class="composer">
-          <textarea
-            id="userInput"
-            placeholder="Pergunte alguma coisa..."
-            rows="1"
-            autocomplete="off"
-          ></textarea>
+        <div class="chat-bottom">
+          <div class="composer">
+            <textarea
+              id="userInput"
+              placeholder="Descreva o site que você deseja criar..."
+              rows="1"
+              maxlength="4000"
+            ></textarea>
 
-          <div class="composer-footer">
-            <span>Enter para enviar · Shift + Enter para nova linha</span>
-            <span>JavaScript local</span>
+            <div class="composer-footer">
+              <div class="composer-info">
+                <span class="composer-symbol">✧</span>
+                <span>Converse com a ZAVEN AI</span>
+              </div>
+
+              <button class="send-button" id="sendButton" aria-label="Enviar mensagem">
+                ↑
+              </button>
+            </div>
+          </div>
+
+          <div class="usage-area">
+            <span id="usage">30 mensagens disponíveis</span>
+            <span>As respostas podem conter erros.</span>
+          </div>
+
+          <div class="limit-message" id="limitMessage" hidden>
+            <p>Você chegou ao limite desta conversa.</p>
+            <button id="newChatFromLimit">Iniciar nova conversa</button>
           </div>
         </div>
-      </footer>
+
+      </section>
+
     </main>
   </div>
 

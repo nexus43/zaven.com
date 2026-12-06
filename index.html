@@ -4,141 +4,125 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090b10">
-  <title>ZAVEN AI — Criador de Sites</title>
+  <meta name="theme-color" content="#080b12">
+  <meta name="description" content="ZAVEN — conecte-se, compartilhe e descubra.">
+  <title>ZAVEN — Rede Social</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="script.js" defer></script>
 </head>
 <body>
+  <header class="topbar">
+    <a class="brand" href="#">
+      <span class="brand-icon">Z</span>
+      <span>ZAVEN</span>
+    </a>
+    <div class="header-right">
+      <span id="header-status">Conecte-se ao mundo</span>
+      <button id="logout-btn" class="button button-outline hidden">Sair</button>
+    </div>
+  </header>
 
-  <div class="app">
-
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-icon">N</div>
-        <span>ZAVEN<span class="brand-ai"> AI</span></span>
-      </div>
-
-      <button class="new-chat" id="newChat">
-        <span>＋</span> Nova conversa
-      </button>
-
-      <div class="sidebar-section">
-        <p class="sidebar-label">FERRAMENTAS</p>
-
-        <div class="sidebar-item active">
-          <span>✧</span>
-          Criador de sites
-        </div>
-
-        <div class="sidebar-item">
-          <span>⌘</span>
-          Desenvolvimento
-        </div>
-
-        <div class="sidebar-item">
-          <span>◇</span>
-          Conhecimento
+  <main>
+    <!-- Área de autenticação -->
+    <section id="auth-section" class="auth-layout">
+      <div class="auth-intro">
+        <div class="eyebrow">SUA COMUNIDADE DIGITAL</div>
+        <h1>O mundo se conecta <span>na ZAVEN.</span></h1>
+        <p>Compartilhe ideias, publique novidades e participe de uma comunidade.</p>
+        <div class="intro-decoration">
+          <span></span><span></span><span></span>
         </div>
       </div>
 
-      <div class="sidebar-bottom">
-        <div class="status">
-          <span class="status-dot"></span>
-          Sistema ativo
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button id="login-tab" class="auth-tab active">Entrar</button>
+          <button id="register-tab" class="auth-tab">Criar conta</button>
         </div>
-        <div class="version">ZAVEN AI • 1.0</div>
+
+        <form id="login-form">
+          <h2>Bem-vindo de volta</h2>
+          <p class="muted">Entre na sua conta ZAVEN.</p>
+          <label for="login-email">E-mail</label>
+          <input id="login-email" type="email" placeholder="seu@email.com" autocomplete="email" required>
+          <label for="login-password">Senha</label>
+          <input id="login-password" type="password" placeholder="Sua senha" autocomplete="current-password" required>
+          <button class="button button-primary full" type="submit">Entrar na ZAVEN</button>
+        </form>
+
+        <form id="register-form" class="hidden">
+          <h2>Crie sua conta</h2>
+          <p class="muted">Faça parte da ZAVEN.</p>
+          <label for="register-username">Nome de usuário</label>
+          <input id="register-username" type="text" placeholder="Seu nome" minlength="3" maxlength="24" autocomplete="username" required>
+          <label for="register-email">E-mail</label>
+          <input id="register-email" type="email" placeholder="seu@email.com" autocomplete="email" required>
+          <label for="register-password">Senha</label>
+          <input id="register-password" type="password" placeholder="Mínimo de 8 caracteres" minlength="8" autocomplete="new-password" required>
+          <button class="button button-primary full" type="submit">Criar minha conta</button>
+        </form>
+
+        <p id="auth-message" class="message" role="status"></p>
+        <p class="terms">Ao continuar, você concorda em usar a plataforma de maneira respeitosa e segura.</p>
       </div>
-    </aside>
+    </section>
 
-    <main class="main">
-
-      <header class="topbar">
-        <div class="topbar-left">
-          <span class="mobile-brand">ZAVEN AI</span>
-          <span class="page-name">Criador de sites</span>
-        </div>
-
-        <div class="topbar-right">
-          <span class="plan-label">VERSÃO GRATUITA</span>
-          <div class="profile">Z</div>
-        </div>
-      </header>
-
-      <section class="chat-area">
-
-        <div class="welcome" id="welcome">
-          <div class="welcome-icon">N</div>
-
-          <p class="eyebrow">ZAVEN AI • CRIADOR DE SITES</p>
-
-          <h1>O que vamos criar<br>hoje?</h1>
-
-          <p class="welcome-description">
-            Descreva sua ideia e comece a planejar seu próximo projeto.
-          </p>
-
-          <div class="suggestions">
-            <button class="suggestion" data-prompt="Quero criar um site profissional para uma empresa de tecnologia">
-              <span>⌘</span>
-              Site para empresa
-            </button>
-
-            <button class="suggestion" data-prompt="Me ensine HTML e CSS com um exemplo prático">
-              <span>〈/〉</span>
-              Aprender programação
-            </button>
-
-            <button class="suggestion" data-prompt="Explique como funciona o desenvolvimento back-end">
-              <span>◇</span>
-              Desenvolvimento back-end
-            </button>
-
-            <button class="suggestion" data-prompt="Quero criar uma página de login com HTML, CSS e JavaScript">
-              <span>▤</span>
-              Criar página de login
-            </button>
+    <!-- Rede social -->
+    <section id="app-section" class="app-layout hidden">
+      <aside class="sidebar">
+        <div class="sidebar-user">
+          <div id="user-avatar" class="avatar">Z</div>
+          <div>
+            <strong id="sidebar-username">Usuário</strong>
+            <span>Na ZAVEN</span>
           </div>
         </div>
+        <nav>
+          <a class="nav-item active" href="#feed">⌂ <span>Início</span></a>
+          <a class="nav-item" href="#composer">✎ <span>Publicar</span></a>
+        </nav>
+        <div class="sidebar-note">
+          <strong>ZAVEN</strong>
+          <p>Conexões que aproximam.</p>
+          <span>Versão inicial · 1.0</span>
+        </div>
+      </aside>
 
-        <div class="messages" id="messages"></div>
-
-        <div class="chat-bottom">
-          <div class="composer">
-            <textarea
-              id="userInput"
-              placeholder="Descreva o site que você deseja criar..."
-              rows="1"
-              maxlength="4000"
-            ></textarea>
-
-            <div class="composer-footer">
-              <div class="composer-info">
-                <span class="composer-symbol">✧</span>
-                <span>Converse com a ZAVEN AI</span>
-              </div>
-
-              <button class="send-button" id="sendButton" aria-label="Enviar mensagem">
-                ↑
-              </button>
-            </div>
+      <section class="feed-column" id="feed">
+        <div class="feed-heading">
+          <div>
+            <div class="eyebrow">COMUNIDADE ZAVEN</div>
+            <h1>Seu feed</h1>
           </div>
-
-          <div class="usage-area">
-            <span id="usage">30 mensagens disponíveis</span>
-            <span>As respostas podem conter erros.</span>
-          </div>
-
-          <div class="limit-message" id="limitMessage" hidden>
-            <p>Você chegou ao limite desta conversa.</p>
-            <button id="newChatFromLimit">Iniciar nova conversa</button>
-          </div>
+          <button id="refresh-btn" class="button button-outline">Atualizar</button>
         </div>
 
+        <form id="post-form" class="composer" id="composer">
+          <div class="composer-top">
+            <div id="composer-avatar" class="avatar small">Z</div>
+            <textarea id="post-content" maxlength="1000" rows="3" placeholder="O que você gostaria de compartilhar?" required></textarea>
+          </div>
+          <div class="composer-bottom">
+            <span id="character-count">0 / 1000</span>
+            <button class="button button-primary" type="submit">Publicar</button>
+          </div>
+        </form>
+
+        <p id="feed-message" class="message" role="status"></p>
+        <div id="posts-list" class="posts-list">
+          <div class="loading">Carregando publicações...</div>
+        </div>
       </section>
+    </section>
+  </main>
 
-    </main>
-  </div>
-
-  <script src="script.js"></script>
+  <footer>
+    <span>© 2026 ZAVEN</span>
+    <span>Uma comunidade em construção.</span>
+  </footer>
 </body>
 </html>

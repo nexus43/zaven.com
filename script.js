@@ -1,8 +1,9 @@
 
-/* =========================================
-   ZAVEN — APLICAÇÃO PRINCIPAL
-   Supabase Auth + Database + Realtime
-========================================= */
+/* =====================================================
+   ZAVEN — JAVASCRIPT COMPLETO
+   Login, servidores, capas, GIFs, canais, chat,
+   amigos, mensagens privadas, notificações e perfil.
+===================================================== */
 
 const SUPABASE_URL = "https://ityvvbskbjskmvzvhasm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_446y3B93JsHRSV2Yvdz7EA_zK40q7GP";
@@ -12,12 +13,7 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
-/* ELEMENTOS */
 const $ = (id) => document.getElementById(id);
-
-const auth = $("auth");
-const app = $("app");
-const authError = $("authError");
 
 let currentUser = null;
 let currentProfile = null;
@@ -25,36 +21,32 @@ let currentServer = null;
 let currentChannel = null;
 let currentDirectUser = null;
 let currentDirectProfile = null;
+
 let realtimeMessages = null;
 let realtimeDirect = null;
 let realtimeNotifications = null;
+
 let modalAction = null;
-let currentPage = "home";
+let modalMode = null;
 let membersVisible = true;
 
-/* FUNÇÕES GERAIS */
+/* =====================================================
+   FUNÇÕES GERAIS
+===================================================== */
 
-function escapeText(value) {
-  return String(value ?? "");
-}
+function makeElement(tag, className = "", text = "") {
+  const element = document.createElement(tag);
 
-function showToast(message) {
-  const toast = $("toast");
-  toast.textContent = message;
-  toast.classList.add("show");
+  if (className) element.className = className;
+  if (text !== undefined && text !== null) {
+    element.textContent = String(text);
+  }
 
-  clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => {
-    toast.classList.remove("show");
-  }, 2800);
-}
-
-function showError(element, message) {
-  element.textContent = message || "";
+  return element;
 }
 
 function initials(name) {
-  return escapeText(name).trim().charAt(0).toUpperCase() || "?";
+  return String(name || "?").trim().charAt(0).toUpperCase();
 }
 
 function formatDate(date) {
@@ -66,21 +58,40 @@ function formatDate(date) {
   });
 }
 
-function makeElement(tag, className, text) {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
-  if (text !== undefined) element.textContent = text;
-  return element;
+function showToast(message) {
+  const toast = $("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+
+  clearTimeout(showToast.timer);
+
+  showToast.timer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 3000);
+}
+
+function stopRealtime() {
+  if (realtimeMessages) {
+    supabaseClient.removeChannel(realtimeMessages);
+    realtimeMessages = null;
+  }
+
+  if (realtimeDirect) {
+    supabaseClient.removeChannel(realtimeDirect);
+    realtimeDirect = null;
+  }
+}
+
+function updateMyProfile() {
+  const username = currentProfile?.username || "Usuário";
+
+  $("myUsername").textContent = username;
+  $("myAvatar").textContent = initials(username);
+  $("myStatus").textContent = currentProfile?.status || "Online";
 }
 
 function setPage(page) {
-  currentPage = page;
-
-  document.querySelectorAll(".page").forEach((element) => {
-    element.hidden = true;
-  });
-
-  const pageMap = {
+  const pages = {
     home: "homePage",
     friends: "friendsPage",
     direct: "directPage",
@@ -88,21 +99,17 @@ function setPage(page) {
     settings: "settingsPage"
   };
 
-  const target = $(pageMap[page]);
-  if (target) target.hidden = false;
+  document.querySelectorAll(".page").forEach((element) => {
+    element.hidden = true;
+  });
+
+  if ($(pages[page])) {
+    $(pages[page]).hidden = false;
+  }
 
   document.querySelectorAll("[data-page]").forEach((button) => {
     button.classList.toggle("active", button.dataset.page === page);
   });
-
-  $("sidebarTitle").textContent = page === "home"
-    ? (currentServer?.name || "Mensagens")
-    : ({
-        friends: "Amigos",
-        direct: "Mensagens privadas",
-        notifications: "Notificações",
-        settings: "Configurações"
-      }[page] || "Mensagens");
 
   if (page === "friends") {
     loadFriends();
@@ -121,60 +128,213 @@ function setPage(page) {
   if (page === "direct" && !currentDirectUser) {
     $("directTitle").textContent = "Mensagens privadas";
     $("directMessages").replaceChildren(
-      makeElement("p", "muted", "Escolha um amigo para começar uma conversa.")
+      makeElement("p", "muted", "Escolha um amigo para iniciar uma conversa.")
     );
   }
+
+  const titles = {
+    home: currentServer?.name || "Mensagens",
+    friends: "Amigos",
+    direct: "Mensagens privadas",
+    notifications: "Notificações",
+    settings: "Configurações"
+  };
+
+  $("sidebarTitle").textContent = titles[page] || "Mensagens";
 }
 
-function stopRealtime() {
-  if (realtimeMessages) {
-    supabaseClient.removeChannel(realtimeMessages);
-    realtimeMessages = null;
-  }
+/* =====================================================
+   MODAL
+===================================================== */
 
-  if (realtimeDirect) {
-    supabaseClient.removeChannel(realtimeDirect);
-    realtimeDirect = null;
-  }
+function clearModalExtras() {
+  document.querySelectorAll(".modal-extra").forEach((element) => {
+    element.remove();
+  });
 }
 
-function openModal(title, label, hint, action) {
+function openModal(title, label, hint, action, mode = "normal") {
+  clearModalExtras();
+
   $("modalTitle").textContent = title;
   $("modalLabel").textContent = label;
   $("modalInput").value = "";
   $("modalInput").placeholder = label;
   $("modalHint").textContent = hint || "";
   $("modalError").textContent = "";
+
+  $("modalInput").hidden = false;
+  $("modalLabel").hidden = false;
+
   modalAction = action;
+  modalMode = mode;
+
   $("modal").hidden = false;
   $("modalInput").focus();
+}
+
+function addModalDescription(value = "") {
+  const label = makeElement("label", "modal-extra", "Descrição do servidor");
+  label.htmlFor = "serverDescriptionInput";
+
+  const textarea = document.createElement("textarea");
+  textarea.id = "serverDescriptionInput";
+  textarea.className = "modal-extra";
+  textarea.maxLength = 500;
+  textarea.rows = 3;
+  textarea.placeholder = "Conte um pouco sobre seu servidor...";
+  textarea.value = value;
+
+  textarea.style.width = "100%";
+  textarea.style.marginTop = "8px";
+  textarea.style.padding = "11px";
+  textarea.style.background = "#17181d";
+  textarea.style.color = "white";
+  textarea.style.border = "1px solid #343640";
+  textarea.style.borderRadius = "5px";
+  textarea.style.resize = "vertical";
+
+  $("modalForm").insertBefore(label, $("modalForm").querySelector(".primary"));
+  $("modalForm").insertBefore(textarea, $("modalForm").querySelector(".primary"));
+}
+
+function addModalCover(currentPath = "") {
+  const label = makeElement("label", "modal-extra", "Capa do servidor (imagem ou GIF)");
+  label.htmlFor = "serverCoverInput";
+
+  const input = document.createElement("input");
+  input.id = "serverCoverInput";
+  input.className = "modal-extra";
+  input.type = "file";
+  input.accept = "image/png,image/jpeg,image/webp,image/gif";
+
+  input.style.display = "block";
+  input.style.width = "100%";
+  input.style.margin = "10px 0";
+  input.style.color = "#c9cad2";
+
+  const note = makeElement(
+    "p",
+    "modal-extra muted",
+    "Formatos: PNG, JPG, WEBP e GIF. Limite: 8 MB."
+  );
+
+  const preview = makeElement("div", "modal-extra");
+  preview.id = "coverPreview";
+
+  if (currentPath && currentServer) {
+    const { data } = supabaseClient.storage
+      .from("zaven-covers")
+      .getPublicUrl(currentPath);
+
+    const img = document.createElement("img");
+    img.src = data.publicUrl;
+    img.alt = "Capa atual do servidor";
+    img.style.width = "100%";
+    img.style.maxHeight = "120px";
+    img.style.objectFit = "cover";
+    img.style.borderRadius = "6px";
+    preview.appendChild(img);
+  }
+
+  input.addEventListener("change", () => {
+    preview.replaceChildren();
+
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const image = document.createElement("img");
+    image.src = URL.createObjectURL(file);
+    image.alt = "Prévia da nova capa";
+    image.style.width = "100%";
+    image.style.maxHeight = "120px";
+    image.style.objectFit = "cover";
+    image.style.borderRadius = "6px";
+
+    preview.appendChild(image);
+  });
+
+  const button = $("modalForm").querySelector(".primary");
+
+  $("modalForm").insertBefore(label, button);
+  $("modalForm").insertBefore(input, button);
+  $("modalForm").insertBefore(note, button);
+  $("modalForm").insertBefore(preview, button);
 }
 
 function closeModal() {
   $("modal").hidden = true;
   modalAction = null;
+  modalMode = null;
+  clearModalExtras();
 }
 
-/* AUTENTICAÇÃO */
+$("closeModal").addEventListener("click", closeModal);
+
+$("modal").addEventListener("click", (event) => {
+  if (event.target === $("modal")) closeModal();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeModal();
+});
+
+$("modalForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!modalAction) return;
+
+  const name = $("modalInput").value.trim();
+
+  if (!name) {
+    $("modalError").textContent = "Preencha o campo.";
+    return;
+  }
+
+  $("modalError").textContent = "";
+
+  try {
+    if (modalMode === "server") {
+      const description = $("serverDescriptionInput")?.value.trim() || "";
+      const cover = $("serverCoverInput")?.files?.[0] || null;
+
+      await modalAction(name, description, cover);
+    } else if (modalMode === "edit-server") {
+      const description = $("serverDescriptionInput")?.value.trim() || "";
+      const cover = $("serverCoverInput")?.files?.[0] || null;
+
+      await modalAction(name, description, cover);
+    } else {
+      await modalAction(name);
+    }
+  } catch (error) {
+    $("modalError").textContent = error.message || "Ocorreu um erro.";
+  }
+});
+
+/* =====================================================
+   AUTENTICAÇÃO
+===================================================== */
 
 $("showRegister").addEventListener("click", () => {
   $("loginBox").hidden = true;
   $("registerBox").hidden = false;
-  showError(authError, "");
+  $("authError").textContent = "";
 });
 
 $("showLogin").addEventListener("click", () => {
   $("registerBox").hidden = true;
   $("loginBox").hidden = false;
-  showError(authError, "");
+  $("authError").textContent = "";
 });
 
 $("loginForm").addEventListener("submit", async (event) => {
   event.preventDefault();
-  showError(authError, "");
 
   const email = $("loginEmail").value.trim();
   const password = $("loginPassword").value;
+
+  $("authError").textContent = "Entrando...";
 
   const { error } = await supabaseClient.auth.signInWithPassword({
     email,
@@ -182,22 +342,23 @@ $("loginForm").addEventListener("submit", async (event) => {
   });
 
   if (error) {
-    showError(authError, error.message);
+    $("authError").textContent = error.message;
   }
 });
 
 $("registerForm").addEventListener("submit", async (event) => {
   event.preventDefault();
-  showError(authError, "");
 
   const username = $("registerName").value.trim();
   const email = $("registerEmail").value.trim();
   const password = $("registerPassword").value;
 
   if (username.length < 3) {
-    showError(authError, "O nome precisa ter pelo menos 3 caracteres.");
+    $("authError").textContent = "O nome precisa ter pelo menos 3 caracteres.";
     return;
   }
+
+  $("authError").textContent = "Criando conta...";
 
   const { error } = await supabaseClient.auth.signUp({
     email,
@@ -208,18 +369,22 @@ $("registerForm").addEventListener("submit", async (event) => {
   });
 
   if (error) {
-    showError(authError, error.message);
+    $("authError").textContent = error.message;
     return;
   }
 
-  showError(
-    authError,
-    "Conta criada! Se o Supabase solicitar confirmação, verifique seu e-mail."
-  );
+  $("authError").textContent =
+    "Conta criada! Se a confirmação de e-mail estiver ativada, confirme seu endereço para entrar.";
 });
 
 $("logout").addEventListener("click", async () => {
   stopRealtime();
+
+  if (realtimeNotifications) {
+    supabaseClient.removeChannel(realtimeNotifications);
+    realtimeNotifications = null;
+  }
+
   await supabaseClient.auth.signOut();
 });
 
@@ -230,9 +395,16 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
     currentServer = null;
     currentChannel = null;
     currentDirectUser = null;
+
     stopRealtime();
-    app.hidden = true;
-    auth.hidden = false;
+
+    if (realtimeNotifications) {
+      supabaseClient.removeChannel(realtimeNotifications);
+      realtimeNotifications = null;
+    }
+
+    $("app").hidden = true;
+    $("auth").hidden = false;
   }
 
   if (session?.user) {
@@ -241,18 +413,20 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
   }
 });
 
-/* INICIALIZAÇÃO */
+/* =====================================================
+   INICIALIZAÇÃO E PERFIL
+===================================================== */
 
 async function initializeApp() {
   if (!currentUser) return;
 
-  auth.hidden = true;
-  app.hidden = false;
+  $("auth").hidden = true;
+  $("app").hidden = false;
 
   await loadProfile();
   await loadServers();
-  await loadNotifications();
   subscribeNotifications();
+  await loadNotifications();
 
   setPage("home");
 }
@@ -265,7 +439,7 @@ async function loadProfile() {
     .maybeSingle();
 
   if (error) {
-    showToast("Não foi possível carregar seu perfil.");
+    showToast("Erro ao carregar perfil: " + error.message);
     return;
   }
 
@@ -278,120 +452,35 @@ async function loadProfile() {
   updateMyProfile();
 }
 
-function updateMyProfile() {
-  const username = currentProfile?.username || "Usuário";
-
-  $("myUsername").textContent = username;
-  $("myAvatar").textContent = initials(username);
-  $("myStatus").textContent = currentProfile?.status || "Online";
-}
-
-/* SERVIDORES */
-
-async function loadServers() {
-  const { data: memberships, error } = await supabaseClient
-    .from("zaven_members")
-    .select("server_id")
-    .eq("user_id", currentUser.id);
-
-  if (error) {
-    showToast("Erro ao carregar seus servidores.");
-    return;
-  }
-
-  const serverIds = [...new Set((memberships || []).map((item) => item.server_id))];
-
-  $("serverList").replaceChildren();
-
-  if (!serverIds.length) {
-    currentServer = null;
-    $("serverNavigation").hidden = true;
-    $("welcomePanel").hidden = false;
-    $("messageForm").hidden = true;
-    $("messages").replaceChildren();
-    $("channelTitle").textContent = "início";
-    $("serverSubtitle").textContent = "";
-    $("memberList").replaceChildren();
-    return;
-  }
-
-  const { data: servers, error: serverError } = await supabaseClient
-    .from("zaven_servers")
-    .select("*")
-    .in("id", serverIds)
-    .order("created_at", { ascending: true });
-
-  if (serverError) {
-    showToast("Não foi possível listar os servidores.");
-    return;
-  }
-
-  (servers || []).forEach((server) => {
-    const button = makeElement("button", "server-icon", initials(server.name));
-    button.title = server.name;
-    button.classList.toggle("active", currentServer?.id === server.id);
-
-    button.addEventListener("click", () => selectServer(server));
-    $("serverList").appendChild(button);
-  });
-
-  if (currentServer && servers?.some((server) => server.id === currentServer.id)) {
-    currentServer = servers.find((server) => server.id === currentServer.id);
-  } else {
-    currentServer = servers?.[0] || null;
-  }
-
-  if (currentServer) {
-    await selectServer(currentServer);
-  }
-}
-
-async function selectServer(server) {
-  currentServer = server;
-  currentChannel = null;
-  currentDirectUser = null;
-
-  stopRealtime();
-
-  document.querySelectorAll(".server-icon").forEach((button) => {
-    button.classList.toggle(
-      "active",
-      button.title === server.name
-    );
-  });
-
-  $("serverNavigation").hidden = false;
-  $("welcomePanel").hidden = true;
-  $("messageForm").hidden = true;
-  $("sidebarTitle").textContent = server.name;
-  $("serverSubtitle").textContent = " / " + server.name;
-  $("channelTitle").textContent = "selecione-um-canal";
-
-  await loadChannels();
-  await loadMembers();
-  setPage("home");
-}
+/* =====================================================
+   SERVIDORES
+===================================================== */
 
 $("createServer").addEventListener("click", () => {
   openModal(
     "Criar servidor",
     "Nome do servidor",
-    "Escolha um nome para sua comunidade.",
-    createServer
+    "Crie seu servidor e personalize a descrição e a capa.",
+    createServer,
+    "server"
   );
+
+  addModalDescription();
+  addModalCover();
 });
 
-async function createServer(name) {
-  const inviteCode = crypto.randomUUID().replaceAll("-", "").slice(0, 10);
+async function createServer(name, description, coverFile) {
+  const inviteCode = crypto.randomUUID().replaceAll("-", "").slice(0, 12);
 
   const { data: server, error } = await supabaseClient
     .from("zaven_servers")
     .insert({
       name,
+      description,
       owner_id: currentUser.id,
       invite_code: inviteCode
     })
-    .select()
+    .select("*")
     .single();
 
   if (error) throw error;
@@ -405,12 +494,258 @@ async function createServer(name) {
     });
 
   if (memberError) {
-    showToast("Servidor criado, mas não foi possível adicionar sua conta.");
-    throw memberError;
+    throw new Error(
+      "Servidor criado, mas não foi possível adicionar você como membro: " +
+      memberError.message
+    );
+  }
+
+  if (coverFile) {
+    const coverPath = await uploadServerCover(coverFile);
+
+    const { error: coverError } = await supabaseClient
+      .from("zaven_servers")
+      .update({ cover_path: coverPath })
+      .eq("id", server.id)
+      .eq("owner_id", currentUser.id);
+
+    if (coverError) {
+      throw new Error("Servidor criado, mas a capa não foi salva: " + coverError.message);
+    }
   }
 
   closeModal();
   showToast("Servidor criado! Convite: " + inviteCode);
+
+  await loadServers();
+}
+
+async function uploadServerCover(file) {
+  const allowedTypes = [
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "image/gif"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error("Escolha uma imagem PNG, JPG, WEBP ou GIF.");
+  }
+
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error("A capa precisa ter no máximo 8 MB.");
+  }
+
+  const extension = file.name.split(".").pop().toLowerCase();
+  const path = currentUser.id + "/" + crypto.randomUUID() + "." + extension;
+
+  const { error } = await supabaseClient.storage
+    .from("zaven-covers")
+    .upload(path, file, {
+      upsert: false,
+      contentType: file.type
+    });
+
+  if (error) throw error;
+
+  return path;
+}
+
+async function loadServers() {
+  const { data: memberships, error } = await supabaseClient
+    .from("zaven_members")
+    .select("server_id")
+    .eq("user_id", currentUser.id);
+
+  if (error) {
+    showToast("Erro ao carregar membros: " + error.message);
+    return;
+  }
+
+  const ids = [...new Set((memberships || []).map((item) => item.server_id))];
+
+  $("serverList").replaceChildren();
+
+  if (!ids.length) {
+    currentServer = null;
+    currentChannel = null;
+
+    $("serverNavigation").hidden = true;
+    $("welcomePanel").hidden = false;
+    $("messageForm").hidden = true;
+    $("messages").replaceChildren();
+    $("memberList").replaceChildren();
+    $("channelTitle").textContent = "início";
+    $("serverSubtitle").textContent = "";
+
+    removeServerBanner();
+    return;
+  }
+
+  const { data: servers, error: serverError } = await supabaseClient
+    .from("zaven_servers")
+    .select("*")
+    .in("id", ids)
+    .order("created_at", { ascending: true });
+
+  if (serverError) {
+    showToast("Erro ao carregar servidores: " + serverError.message);
+    return;
+  }
+
+  (servers || []).forEach((server) => {
+    const button = makeElement(
+      "button",
+      "server-icon",
+      initials(server.name)
+    );
+
+    button.title = server.name;
+
+    if (currentServer?.id === server.id) {
+      button.classList.add("active");
+    }
+
+    button.addEventListener("click", () => selectServer(server));
+    $("serverList").appendChild(button);
+  });
+
+  const selected = servers.find((server) => server.id === currentServer?.id);
+  currentServer = selected || servers[0];
+
+  if (currentServer) {
+    await selectServer(currentServer);
+  }
+}
+
+function removeServerBanner() {
+  $("serverBanner")?.remove();
+}
+
+function renderServerBanner(server) {
+  removeServerBanner();
+
+  const banner = makeElement("div", "server-banner");
+  banner.id = "serverBanner";
+
+  banner.style.margin = "12px 20px 0";
+  banner.style.padding = "14px";
+  banner.style.borderRadius = "8px";
+  banner.style.background = "#25262d";
+  banner.style.border = "1px solid #343640";
+  banner.style.overflow = "hidden";
+
+  if (server.cover_path) {
+    const { data } = supabaseClient.storage
+      .from("zaven-covers")
+      .getPublicUrl(server.cover_path);
+
+    const image = document.createElement("img");
+    image.src = data.publicUrl;
+    image.alt = "Capa de " + server.name;
+    image.style.display = "block";
+    image.style.width = "100%";
+    image.style.height = "150px";
+    image.style.objectFit = "cover";
+    image.style.borderRadius = "6px";
+    image.onerror = () => image.remove();
+
+    banner.appendChild(image);
+  }
+
+  const title = makeElement("h3", "", server.name);
+  title.style.margin = "10px 0 5px";
+
+  const description = makeElement(
+    "p",
+    "muted",
+    server.description || "Este servidor ainda não tem uma descrição."
+  );
+
+  description.style.margin = "0";
+  description.style.lineHeight = "1.5";
+
+  banner.append(title, description);
+
+  const messages = $("messages");
+  messages.parentElement.insertBefore(banner, messages);
+}
+
+async function selectServer(server) {
+  currentServer = server;
+  currentChannel = null;
+  currentDirectUser = null;
+
+  stopRealtime();
+
+  document.querySelectorAll(".server-icon").forEach((button) => {
+    button.classList.toggle("active", button.title === server.name);
+  });
+
+  $("serverNavigation").hidden = false;
+  $("welcomePanel").hidden = true;
+  $("messageForm").hidden = true;
+
+  $("sidebarTitle").textContent = server.name;
+  $("serverSubtitle").textContent = " / " + server.name;
+  $("channelTitle").textContent = "selecione-um-canal";
+
+  renderServerBanner(server);
+
+  await loadChannels();
+  await loadMembers();
+
+  setPage("home");
+}
+
+/* EDITAR SERVIDOR */
+
+$("sidebarMenu").addEventListener("click", () => {
+  if (!currentServer) {
+    showToast("Selecione um servidor primeiro.");
+    return;
+  }
+
+  openModal(
+    "Editar servidor",
+    "Nome do servidor",
+    "Atualize o nome, a descrição ou a capa.",
+    updateServer,
+    "edit-server"
+  );
+
+  $("modalInput").value = currentServer.name || "";
+  addModalDescription(currentServer.description || "");
+  addModalCover(currentServer.cover_path || "");
+});
+
+async function updateServer(name, description, coverFile) {
+  if (!currentServer) throw new Error("Nenhum servidor selecionado.");
+
+  const updates = {
+    name,
+    description
+  };
+
+  if (coverFile) {
+    updates.cover_path = await uploadServerCover(coverFile);
+  }
+
+  const { data, error } = await supabaseClient
+    .from("zaven_servers")
+    .update(updates)
+    .eq("id", currentServer.id)
+    .eq("owner_id", currentUser.id)
+    .select("*")
+    .single();
+
+  if (error) throw error;
+
+  currentServer = data;
+
+  closeModal();
+  showToast("Informações do servidor atualizadas.");
+
   await loadServers();
 }
 
@@ -420,40 +755,67 @@ $("joinServer").addEventListener("click", () => {
   openModal(
     "Entrar em servidor",
     "Código de convite",
-    "Cole o código de convite recebido.",
+    "Cole o código de convite que recebeu.",
     joinServer
   );
 });
 
 async function joinServer(code) {
-  const { data: server, error } = await supabaseClient
-    .from("zaven_servers")
-    .select("*")
-    .eq("invite_code", code.trim())
-    .maybeSingle();
+  const { data, error } = await supabaseClient.rpc(
+    "zaven_join_server",
+    { p_invite_code: code.trim() }
+  );
 
-  if (error || !server) {
-    throw new Error("Convite não encontrado.");
-  }
-
-  const { error: memberError } = await supabaseClient
-    .from("zaven_members")
-    .insert({
-      server_id: server.id,
-      user_id: currentUser.id,
-      role: "member"
-    });
-
-  if (memberError && !String(memberError.code).includes("23505")) {
-    throw memberError;
-  }
+  if (error) throw error;
 
   closeModal();
   showToast("Você entrou no servidor!");
   await loadServers();
 }
 
-/* CANAIS */
+/* =====================================================
+   CANAIS
+===================================================== */
+
+$("createTextChannel").addEventListener("click", () => {
+  if (!currentServer) return showToast("Selecione um servidor.");
+
+  openModal(
+    "Criar canal de texto",
+    "Nome do canal",
+    "Exemplo: geral ou novidades.",
+    (name) => createChannel(name, "text")
+  );
+});
+
+$("createVoiceChannel").addEventListener("click", () => {
+  if (!currentServer) return showToast("Selecione um servidor.");
+
+  openModal(
+    "Criar canal de voz",
+    "Nome do canal",
+    "Exemplo: conversa ou reunião.",
+    (name) => createChannel(name, "voice")
+  );
+});
+
+async function createChannel(name, type) {
+  const cleanName = name.trim().toLowerCase().replace(/\s+/g, "-");
+
+  const { error } = await supabaseClient
+    .from("zaven_channels")
+    .insert({
+      server_id: currentServer.id,
+      name: cleanName,
+      type
+    });
+
+  if (error) throw error;
+
+  closeModal();
+  showToast("Canal criado.");
+  await loadChannels();
+}
 
 async function loadChannels() {
   if (!currentServer) return;
@@ -465,80 +827,58 @@ async function loadChannels() {
     .order("created_at", { ascending: true });
 
   if (error) {
-    showToast("Erro ao carregar canais.");
+    showToast("Erro ao carregar canais: " + error.message);
     return;
   }
 
   $("textChannels").replaceChildren();
   $("voiceChannels").replaceChildren();
 
-  (data || []).forEach((channel) => {
+  const channels = data || [];
+
+  channels.forEach((channel) => {
     const isVoice = channel.type === "voice";
+
     const button = makeElement(
       "button",
-      "channel-item" + (currentChannel?.id === channel.id ? " active" : "")
+      "channel-item",
+      ""
     );
 
-    const symbol = makeElement("span", "hash", isVoice ? "◖" : "#");
+    const symbol = makeElement(
+      "span",
+      "hash",
+      isVoice ? "◖" : "#"
+    );
+
     const name = makeElement("span", "", channel.name);
 
     button.append(symbol, name);
 
     button.addEventListener("click", () => {
       if (isVoice) {
-        showToast("Canal de voz: chamadas ainda não estão conectadas.");
+        showToast("Chamadas de voz ainda não estão conectadas.");
         return;
       }
+
       selectChannel(channel);
     });
 
-    (isVoice ? $("voiceChannels") : $("textChannels")).appendChild(button);
+    (isVoice ? $("voiceChannels") : $("textChannels"))
+      .appendChild(button);
   });
 
   if (!currentChannel) {
-    const firstTextChannel = (data || []).find((channel) => channel.type === "text");
-    if (firstTextChannel) await selectChannel(firstTextChannel);
+    const first = channels.find((channel) => channel.type === "text");
+
+    if (first) {
+      await selectChannel(first);
+    } else {
+      $("messages").replaceChildren();
+      $("messageForm").hidden = true;
+      $("channelTitle").textContent = "sem-canais";
+    }
   }
-}
-
-$("createTextChannel").addEventListener("click", () => {
-  if (!currentServer) return showToast("Selecione um servidor primeiro.");
-
-  openModal(
-    "Criar canal de texto",
-    "Nome do canal",
-    "Exemplo: geral, novidades ou programação.",
-    (name) => createChannel(name, "text")
-  );
-});
-
-$("createVoiceChannel").addEventListener("click", () => {
-  if (!currentServer) return showToast("Selecione um servidor primeiro.");
-
-  openModal(
-    "Criar canal de voz",
-    "Nome do canal",
-    "Exemplo: conversa ou reunião.",
-    (name) => createChannel(name, "voice")
-  );
-});
-
-async function createChannel(name, type) {
-  if (!currentServer) throw new Error("Selecione um servidor.");
-
-  const { error } = await supabaseClient
-    .from("zaven_channels")
-    .insert({
-      server_id: currentServer.id,
-      name: name.trim().toLowerCase().replace(/\s+/g, "-"),
-      type
-    });
-
-  if (error) throw error;
-
-  closeModal();
-  showToast("Canal criado.");
-  await loadChannels();
 }
 
 async function selectChannel(channel) {
@@ -550,22 +890,24 @@ async function selectChannel(channel) {
   $("channelTitle").textContent = channel.name;
   $("messageForm").hidden = false;
   $("welcomePanel").hidden = true;
-
-  $("messages").replaceChildren();
   $("messageInput").placeholder = "Enviar mensagem em #" + channel.name;
 
-  await loadMessages();
-  subscribeMessages();
+  $("messages").replaceChildren();
 
   document.querySelectorAll(".channel-item").forEach((button) => {
     button.classList.toggle(
       "active",
-      button.textContent.trim().endsWith(channel.name)
+      button.textContent.trim() === "#" + channel.name
     );
   });
+
+  await loadMessages();
+  subscribeMessages();
 }
 
-/* MENSAGENS DO SERVIDOR */
+/* =====================================================
+   MENSAGENS DO SERVIDOR
+===================================================== */
 
 async function loadMessages() {
   if (!currentChannel) return;
@@ -578,7 +920,7 @@ async function loadMessages() {
     .limit(100);
 
   if (error) {
-    showToast("Não foi possível carregar as mensagens.");
+    showToast("Erro ao carregar mensagens: " + error.message);
     return;
   }
 
@@ -595,7 +937,7 @@ function subscribeMessages() {
   if (!currentChannel) return;
 
   realtimeMessages = supabaseClient
-    .channel("zaven-channel-" + currentChannel.id)
+    .channel("zaven-messages-" + currentChannel.id)
     .on(
       "postgres_changes",
       {
@@ -606,6 +948,7 @@ function subscribeMessages() {
       },
       async (payload) => {
         if (payload.new.user_id === currentUser.id) return;
+
         await renderMessage(payload.new);
         scrollMessages();
       }
@@ -626,22 +969,32 @@ async function renderMessage(message) {
   const avatar = makeElement("div", "avatar", initials(username));
   const body = makeElement("div", "message-body");
   const meta = makeElement("div", "message-meta");
-  const name = makeElement("strong", "", username);
-  const date = makeElement("time", "", formatDate(message.created_at));
-  const text = makeElement("div", "message-text", message.content || "");
 
-  meta.append(name, date);
-  body.append(meta, text);
+  meta.append(
+    makeElement("strong", "", username),
+    makeElement("time", "", formatDate(message.created_at))
+  );
+
+  body.append(
+    meta,
+    makeElement("div", "message-text", message.content || "")
+  );
 
   if (message.attachment_url) {
-    const fileLink = makeElement("a", "message-file", message.attachment_name || "Abrir anexo");
-    fileLink.href = "#";
-    fileLink.addEventListener("click", async (event) => {
+    const link = makeElement(
+      "a",
+      "message-file",
+      message.attachment_name || "Abrir anexo"
+    );
+
+    link.href = "#";
+
+    link.addEventListener("click", async (event) => {
       event.preventDefault();
 
       const { data, error } = await supabaseClient.storage
         .from("zaven-files")
-        .createSignedUrl(message.attachment_url, 60 * 10);
+        .createSignedUrl(message.attachment_url, 600);
 
       if (error || !data?.signedUrl) {
         showToast("Não foi possível abrir o arquivo.");
@@ -650,28 +1003,39 @@ async function renderMessage(message) {
 
       window.open(data.signedUrl, "_blank", "noopener,noreferrer");
     });
-    body.appendChild(fileLink);
+
+    body.appendChild(link);
   }
 
   const actions = makeElement("div", "message-actions");
-  const reactButton = makeElement("button", "", "👍 Reagir");
-  reactButton.addEventListener("click", () => reactToMessage(message.id, "👍"));
+
+  const reactButton = makeElement("button", "", "👍");
+  reactButton.title = "Reagir à mensagem";
+  reactButton.addEventListener("click", () => {
+    reactToMessage(message.id, "👍");
+  });
+
   actions.appendChild(reactButton);
 
   if (message.user_id === currentUser.id) {
     const deleteButton = makeElement("button", "", "Excluir");
-    deleteButton.addEventListener("click", () => deleteMessage(message.id));
+
+    deleteButton.addEventListener("click", () => {
+      deleteMessage(message.id);
+    });
+
     actions.appendChild(deleteButton);
   }
 
   body.appendChild(actions);
   container.append(avatar, body);
+
   $("messages").appendChild(container);
 }
 
 function scrollMessages() {
-  const messages = $("messages");
-  messages.scrollTop = messages.scrollHeight;
+  const element = $("messages");
+  element.scrollTop = element.scrollHeight;
 }
 
 $("messageForm").addEventListener("submit", async (event) => {
@@ -699,9 +1063,7 @@ $("messageForm").addEventListener("submit", async (event) => {
 
       const { error: uploadError } = await supabaseClient.storage
         .from("zaven-files")
-        .upload(attachmentPath, file, {
-          upsert: false
-        });
+        .upload(attachmentPath, file);
 
       if (uploadError) throw uploadError;
     }
@@ -720,23 +1082,24 @@ $("messageForm").addEventListener("submit", async (event) => {
 
     $("messageInput").value = "";
     $("attachment").value = "";
+
     await loadMessages();
   } catch (error) {
-    showToast(error.message || "Erro ao enviar mensagem.");
+    showToast("Erro ao enviar: " + error.message);
   }
 });
 
-async function deleteMessage(messageId) {
+async function deleteMessage(id) {
   if (!confirm("Deseja excluir esta mensagem?")) return;
 
   const { error } = await supabaseClient
     .from("zaven_messages")
     .delete()
-    .eq("id", messageId)
+    .eq("id", id)
     .eq("user_id", currentUser.id);
 
   if (error) {
-    showToast("Não foi possível excluir.");
+    showToast("Erro ao excluir mensagem: " + error.message);
     return;
   }
 
@@ -746,21 +1109,29 @@ async function deleteMessage(messageId) {
 async function reactToMessage(messageId, emoji) {
   const { error } = await supabaseClient
     .from("zaven_reactions")
-    .insert({
-      message_id: messageId,
-      user_id: currentUser.id,
-      emoji
-    });
+    .upsert(
+      {
+        message_id: messageId,
+        user_id: currentUser.id,
+        emoji
+      },
+      {
+        onConflict: "message_id,user_id,emoji",
+        ignoreDuplicates: true
+      }
+    );
 
   if (error) {
-    showToast("Não foi possível registrar a reação.");
+    showToast("Não foi possível registrar a reação: " + error.message);
     return;
   }
 
-  showToast("Reação adicionada: " + emoji);
+  showToast("Reação adicionada!");
 }
 
-/* MEMBROS DO SERVIDOR */
+/* =====================================================
+   MEMBROS
+===================================================== */
 
 async function loadMembers() {
   if (!currentServer) return;
@@ -771,13 +1142,14 @@ async function loadMembers() {
     .eq("server_id", currentServer.id);
 
   if (error) {
-    showToast("Erro ao carregar membros.");
+    showToast("Erro ao carregar membros: " + error.message);
     return;
   }
 
   $("memberList").replaceChildren();
 
-  const ids = [...new Set((members || []).map((member) => member.user_id))];
+  const ids = [...new Set((members || []).map((item) => item.user_id))];
+
   if (!ids.length) return;
 
   const { data: profiles } = await supabaseClient
@@ -787,10 +1159,12 @@ async function loadMembers() {
 
   (profiles || []).forEach((profile) => {
     const row = makeElement("div", "member-row");
+
     row.append(
       makeElement("div", "avatar", initials(profile.username)),
       makeElement("span", "", profile.username || "Usuário")
     );
+
     $("memberList").appendChild(row);
   });
 }
@@ -800,7 +1174,9 @@ $("toggleMembers").addEventListener("click", () => {
   $("membersPanel").classList.toggle("visible", membersVisible);
 });
 
-/* AMIGOS */
+/* =====================================================
+   AMIGOS
+===================================================== */
 
 $("addFriendForm").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -819,11 +1195,11 @@ $("addFriendForm").addEventListener("submit", async (event) => {
   }
 
   if (profile.id === currentUser.id) {
-    showToast("Você não pode adicionar sua própria conta.");
+    showToast("Você não pode adicionar a si mesmo.");
     return;
   }
 
-  const { data: existing } = await supabaseClient
+  const { data: existing, error: existingError } = await supabaseClient
     .from("zaven_friendships")
     .select("id, status")
     .or(
@@ -831,8 +1207,13 @@ $("addFriendForm").addEventListener("submit", async (event) => {
     )
     .maybeSingle();
 
+  if (existingError) {
+    showToast("Erro ao verificar amizade: " + existingError.message);
+    return;
+  }
+
   if (existing) {
-    showToast("Já existe uma solicitação ou amizade com essa pessoa.");
+    showToast("Já existe uma solicitação ou amizade.");
     return;
   }
 
@@ -845,7 +1226,7 @@ $("addFriendForm").addEventListener("submit", async (event) => {
     });
 
   if (insertError) {
-    showToast("Não foi possível enviar a solicitação.");
+    showToast("Erro ao enviar solicitação: " + insertError.message);
     return;
   }
 
@@ -863,7 +1244,7 @@ async function loadFriends() {
     );
 
   if (error) {
-    showToast("Erro ao carregar amigos.");
+    showToast("Erro ao carregar amigos: " + error.message);
     return;
   }
 
@@ -883,6 +1264,7 @@ async function loadFriends() {
     if (!profile) continue;
 
     const row = makeElement("div", "friend-row");
+
     row.append(
       makeElement("div", "avatar", initials(profile.username)),
       makeElement("strong", "", profile.username || "Usuário")
@@ -897,6 +1279,7 @@ async function loadFriends() {
 
     actions.appendChild(messageButton);
     row.appendChild(actions);
+
     $("friendsList").appendChild(row);
   }
 }
@@ -909,11 +1292,12 @@ async function loadFriendRequests() {
     .eq("status", "pending");
 
   if (error) {
-    showToast("Erro ao carregar solicitações.");
+    showToast("Erro ao carregar solicitações: " + error.message);
     return;
   }
 
   $("friendRequests").replaceChildren();
+
   $("friendBadge").hidden = !data?.length;
   $("friendBadge").textContent = data?.length || 0;
 
@@ -925,6 +1309,7 @@ async function loadFriendRequests() {
       .maybeSingle();
 
     const row = makeElement("div", "friend-row");
+
     row.append(
       makeElement("div", "avatar", initials(profile?.username)),
       makeElement("strong", "", profile?.username || "Usuário")
@@ -934,11 +1319,17 @@ async function loadFriendRequests() {
     const accept = makeElement("button", "accept", "Aceitar");
     const reject = makeElement("button", "", "Recusar");
 
-    accept.addEventListener("click", () => respondFriendRequest(request.id, "accepted"));
-    reject.addEventListener("click", () => respondFriendRequest(request.id, "rejected"));
+    accept.addEventListener("click", () => {
+      respondFriendRequest(request.id, "accepted");
+    });
+
+    reject.addEventListener("click", () => {
+      respondFriendRequest(request.id, "rejected");
+    });
 
     actions.append(accept, reject);
     row.appendChild(actions);
+
     $("friendRequests").appendChild(row);
   }
 }
@@ -951,16 +1342,19 @@ async function respondFriendRequest(id, status) {
     .eq("receiver_id", currentUser.id);
 
   if (error) {
-    showToast("Não foi possível atualizar a solicitação.");
+    showToast("Erro ao atualizar solicitação: " + error.message);
     return;
   }
 
   await loadFriendRequests();
   await loadFriends();
+
   showToast(status === "accepted" ? "Amizade aceita!" : "Solicitação recusada.");
 }
 
-/* MENSAGENS PRIVADAS */
+/* =====================================================
+   MENSAGENS PRIVADAS
+===================================================== */
 
 async function openDirectMessage(profile) {
   currentDirectUser = profile.id;
@@ -979,7 +1373,9 @@ async function openDirectMessage(profile) {
 async function loadDirectMessages() {
   if (!currentDirectUser) return;
 
-  const filter = `and(sender_id.eq.${currentUser.id},receiver_id.eq.${currentDirectUser}),and(sender_id.eq.${currentDirectUser},receiver_id.eq.${currentUser.id})`;
+  const filter =
+    `and(sender_id.eq.${currentUser.id},receiver_id.eq.${currentDirectUser}),` +
+    `and(sender_id.eq.${currentDirectUser},receiver_id.eq.${currentUser.id})`;
 
   const { data, error } = await supabaseClient
     .from("zaven_direct_messages")
@@ -989,27 +1385,36 @@ async function loadDirectMessages() {
     .limit(100);
 
   if (error) {
-    showToast("Não foi possível carregar a conversa.");
+    showToast("Erro ao carregar conversa: " + error.message);
     return;
   }
 
   $("directMessages").replaceChildren();
 
   (data || []).forEach((message) => {
-    const row = makeElement("article", "message");
-    const name = message.sender_id === currentUser.id
+    const username = message.sender_id === currentUser.id
       ? currentProfile?.username
       : currentDirectProfile?.username;
 
+    const row = makeElement("article", "message");
     const body = makeElement("div", "message-body");
     const meta = makeElement("div", "message-meta");
+
     meta.append(
-      makeElement("strong", "", name || "Usuário"),
+      makeElement("strong", "", username || "Usuário"),
       makeElement("time", "", formatDate(message.created_at))
     );
 
-    body.append(meta, makeElement("div", "message-text", message.content));
-    row.append(makeElement("div", "avatar", initials(name)), body);
+    body.append(
+      meta,
+      makeElement("div", "message-text", message.content)
+    );
+
+    row.append(
+      makeElement("div", "avatar", initials(username)),
+      body
+    );
+
     $("directMessages").appendChild(row);
   });
 
@@ -1030,11 +1435,14 @@ function subscribeDirectMessages() {
       },
       (payload) => {
         const message = payload.new;
-        const belongsToConversation =
-          (message.sender_id === currentUser.id && message.receiver_id === currentDirectUser) ||
-          (message.sender_id === currentDirectUser && message.receiver_id === currentUser.id);
 
-        if (belongsToConversation) loadDirectMessages();
+        const belongs =
+          (message.sender_id === currentUser.id &&
+            message.receiver_id === currentDirectUser) ||
+          (message.sender_id === currentDirectUser &&
+            message.receiver_id === currentUser.id);
+
+        if (belongs) loadDirectMessages();
       }
     )
     .subscribe();
@@ -1060,7 +1468,7 @@ $("directForm").addEventListener("submit", async (event) => {
     });
 
   if (error) {
-    showToast("Não foi possível enviar a mensagem.");
+    showToast("Erro ao enviar mensagem: " + error.message);
     return;
   }
 
@@ -1068,7 +1476,9 @@ $("directForm").addEventListener("submit", async (event) => {
   await loadDirectMessages();
 });
 
-/* NOTIFICAÇÕES */
+/* =====================================================
+   NOTIFICAÇÕES
+===================================================== */
 
 async function loadNotifications() {
   const { data, error } = await supabaseClient
@@ -1083,6 +1493,7 @@ async function loadNotifications() {
   $("notificationsList").replaceChildren();
 
   const unread = (data || []).filter((item) => !item.read).length;
+
   $("notificationBadge").hidden = unread === 0;
   $("notificationBadge").textContent = unread;
 
@@ -1096,6 +1507,7 @@ async function loadNotifications() {
   data.forEach((notification) => {
     const row = makeElement("div", "notification-row");
     const content = makeElement("div", "message-body");
+
     content.append(
       makeElement("div", "", notification.content),
       makeElement("time", "muted", formatDate(notification.created_at))
@@ -1125,14 +1537,18 @@ function subscribeNotifications() {
         table: "zaven_notifications",
         filter: "user_id=eq." + currentUser.id
       },
-      loadNotifications
+      () => loadNotifications()
     )
     .subscribe();
 }
 
-/* CONFIGURAÇÕES */
+/* =====================================================
+   CONFIGURAÇÕES DO PERFIL
+===================================================== */
 
-$("settingsButton").addEventListener("click", () => setPage("settings"));
+$("settingsButton").addEventListener("click", () => {
+  setPage("settings");
+});
 
 $("settingsForm").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -1141,29 +1557,45 @@ $("settingsForm").addEventListener("submit", async (event) => {
   const status = $("settingsStatus").value;
 
   if (username.length < 3) {
-    $("settingsMessage").textContent = "Use pelo menos 3 caracteres.";
+    $("settingsMessage").textContent =
+      "O nome precisa ter pelo menos 3 caracteres.";
     return;
   }
 
-  const { error } = await supabaseClient
+  $("settingsMessage").textContent = "Salvando...";
+
+  const { data, error } = await supabaseClient
     .from("profiles")
-    .update({ username, status })
-    .eq("id", currentUser.id);
+    .update({
+      username,
+      status
+    })
+    .eq("id", currentUser.id)
+    .select()
+    .maybeSingle();
 
   if (error) {
-    $("settingsMessage").textContent = "Não foi possível salvar: " + error.message;
+    $("settingsMessage").textContent =
+      "Não foi possível salvar: " + error.message;
     return;
   }
 
-  currentProfile.username = username;
-  currentProfile.status = status;
+  if (!data) {
+    $("settingsMessage").textContent =
+      "Nenhum perfil foi atualizado. Verifique se existe uma linha em profiles para esta conta e se a política RLS permite a atualização.";
+    return;
+  }
+
+  currentProfile = data;
   updateMyProfile();
 
-  $("settingsMessage").textContent = "Alterações salvas.";
+  $("settingsMessage").textContent = "Alterações salvas com sucesso.";
   showToast("Perfil atualizado.");
 });
 
-/* COMPARTILHAMENTO DE TELA — CAPTURA LOCAL */
+/* =====================================================
+   COMPARTILHAMENTO DE TELA LOCAL
+===================================================== */
 
 let screenStream = null;
 
@@ -1181,18 +1613,20 @@ async function startScreenShare() {
 
     screenStream.getVideoTracks()[0].addEventListener("ended", () => {
       screenStream = null;
-      showToast("Compartilhamento de tela encerrado.");
+      showToast("Compartilhamento encerrado.");
     });
 
     showToast("Captura de tela iniciada neste dispositivo.");
     return screenStream;
-  } catch {
+  } catch (error) {
     showToast("Compartilhamento cancelado ou não permitido.");
     return null;
   }
 }
 
-/* NAVEGAÇÃO */
+/* =====================================================
+   NAVEGAÇÃO
+===================================================== */
 
 document.querySelectorAll("[data-page]").forEach((button) => {
   button.addEventListener("click", () => {
@@ -1200,50 +1634,15 @@ document.querySelectorAll("[data-page]").forEach((button) => {
   });
 });
 
-$("sidebarMenu").addEventListener("click", () => {
-  if (!currentServer) {
-    showToast("Selecione ou crie um servidor.");
-    return;
-  }
-
-  const invite = currentServer.invite_code;
-  showToast("Código de convite: " + invite);
-});
-
-$("closeModal").addEventListener("click", closeModal);
-
-$("modal").addEventListener("click", (event) => {
-  if (event.target === $("modal")) closeModal();
-});
-
-$("modalForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-
-  if (!modalAction) return;
-
-  const value = $("modalInput").value.trim();
-  if (!value) return;
-
-  $("modalError").textContent = "";
-
-  try {
-    await modalAction(value);
-  } catch (error) {
-    $("modalError").textContent = error.message || "Ocorreu um erro.";
-  }
-});
-
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closeModal();
-});
-
-/* INÍCIO DA SESSÃO */
+/* =====================================================
+   INICIALIZAÇÃO
+===================================================== */
 
 async function checkSession() {
   const { data, error } = await supabaseClient.auth.getSession();
 
   if (error) {
-    showError(authError, error.message);
+    $("authError").textContent = error.message;
     return;
   }
 
@@ -1251,8 +1650,8 @@ async function checkSession() {
     currentUser = data.session.user;
     await initializeApp();
   } else {
-    auth.hidden = false;
-    app.hidden = true;
+    $("auth").hidden = false;
+    $("app").hidden = true;
   }
 }
 

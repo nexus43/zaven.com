@@ -2,189 +2,152 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>ZAVEN EARTH | Observatório Planetário</title>
-
-    <link rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070b12">
+  <title>ZAVEN | Security Scanner</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="background-grid"></div>
 
-    <header class="topbar">
-        <div class="brand">
-            <div class="brand-icon">Z</div>
-            <div>
-                <h1>ZAVEN <span>EARTH</span></h1>
-                <small>PLANETARY OBSERVATION SYSTEM</small>
-            </div>
+  <header class="topbar">
+    <a class="brand" href="#">
+      <span class="brand-icon">Z</span>
+      <span>ZAVEN<span class="brand-light"> SECURITY</span></span>
+    </a>
+    <div class="top-status">
+      <span class="status-dot"></span>
+      DEFENSIVE ANALYSIS
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="eyebrow">WEB SECURITY INTELLIGENCE</div>
+      <h1>SECURITY<span> SCANNER</span></h1>
+      <p>
+        Analise configurações de segurança HTTP do seu site
+        com verificações passivas e um relatório organizado.
+      </p>
+    </section>
+
+    <section class="scanner-panel">
+      <div class="panel-heading">
+        <div>
+          <span class="section-label">01 / TARGET</span>
+          <h2>Site para analisar</h2>
+        </div>
+        <span class="panel-tag">HTTPS ONLY</span>
+      </div>
+
+      <label for="siteUrl">URL do seu site</label>
+      <div class="input-wrap">
+        <span class="input-prefix">https://</span>
+        <input
+          id="siteUrl"
+          type="text"
+          placeholder="meusite.com.br"
+          autocomplete="url"
+          spellcheck="false"
+        >
+      </div>
+
+      <div class="authorization">
+        <input id="authorized" type="checkbox">
+        <label for="authorized">
+          Confirmo que sou proprietário deste site ou tenho
+          autorização para analisar sua configuração.
+        </label>
+      </div>
+
+      <button id="generateToken" class="secondary-button">
+        GERAR CÓDIGO DE VERIFICAÇÃO
+      </button>
+
+      <div id="verificationBox" class="verification-box hidden">
+        <div class="section-label">02 / DOMAIN OWNERSHIP</div>
+        <h3>Comprove o controle do domínio</h3>
+        <p>
+          Crie o arquivo abaixo no seu site. Ele permite confirmar
+          que você controla o domínio antes da análise.
+        </p>
+
+        <div class="file-path">
+          <span>Arquivo:</span>
+          <code>/.well-known/zaven-security.txt</code>
         </div>
 
-        <div class="connection">
-            <span class="status-dot"></span>
-            <span id="connectionStatus">CONECTANDO</span>
+        <div class="token-label">Conteúdo do arquivo:</div>
+        <div class="token-row">
+          <code id="tokenValue"></code>
+          <button id="copyToken" class="copy-button">COPIAR</button>
         </div>
-    </header>
 
-    <main class="dashboard">
+        <p class="small-note">
+          O arquivo deve responder publicamente em HTTPS e conter
+          exatamente o código mostrado acima.
+        </p>
 
-        <section class="toolbar">
-            <div>
-                <h2>Observatório global</h2>
-                <p>Monitoramento e observação da Terra</p>
-            </div>
+        <button id="startScan" class="primary-button">
+          VERIFICAR DOMÍNIO E INICIAR ANÁLISE
+        </button>
+      </div>
 
-            <button id="refreshButton" class="refresh-button">
-                ↻ ATUALIZAR DADOS
-            </button>
-        </section>
+      <div id="statusMessage" class="status-message" aria-live="polite"></div>
+    </section>
 
-        <section class="stats">
+    <section id="results" class="results hidden">
+      <div class="results-heading">
+        <div>
+          <span class="section-label">03 / REPORT</span>
+          <h2>Relatório de segurança</h2>
+          <p id="scannedHost" class="muted"></p>
+        </div>
+        <span id="scanStatus" class="report-badge">CONCLUÍDO</span>
+      </div>
 
-            <article class="stat-card">
-                <span>EVENTOS NATURAIS</span>
-                <strong id="eventCount">--</strong>
-                <small>NASA EONET</small>
-            </article>
+      <div class="summary-grid">
+        <div class="summary-card">
+          <span>ALTO</span>
+          <strong id="highCount">0</strong>
+        </div>
+        <div class="summary-card">
+          <span>MÉDIO</span>
+          <strong id="mediumCount">0</strong>
+        </div>
+        <div class="summary-card">
+          <span>BAIXO</span>
+          <strong id="lowCount">0</strong>
+        </div>
+        <div class="summary-card">
+          <span>OK</span>
+          <strong id="passCount">0</strong>
+        </div>
+      </div>
 
-            <article class="stat-card">
-                <span>FONTE DE IMAGEM</span>
-                <strong id="imageSource">NASA GIBS</strong>
-                <small>IMAGENS DE SATÉLITE</small>
-            </article>
+      <div class="report-toolbar">
+        <h3>Verificações realizadas</h3>
+        <span id="httpStatus" class="muted"></span>
+      </div>
 
-            <article class="stat-card">
-                <span>STATUS DO MAPA</span>
-                <strong id="mapStatus">INICIANDO</strong>
-                <small>MAPA INTERATIVO</small>
-            </article>
+      <div id="findings" class="findings"></div>
 
-        </section>
+      <div class="disclaimer">
+        <strong>Importante:</strong>
+        este relatório avalia algumas configurações HTTP observáveis.
+        Uma configuração ausente não prova, sozinha, que existe uma
+        vulnerabilidade explorável. A análise não substitui uma
+        auditoria profissional.
+      </div>
+    </section>
 
-        <section class="workspace">
+    <footer>
+      <span>ZAVEN SECURITY SCANNER</span>
+      <span>PASSIVE ANALYSIS / EDUCATIONAL PROJECT</span>
+    </footer>
+  </main>
 
-            <div class="map-panel">
-
-                <div class="panel-header">
-                    <div>
-                        <h3>VISUALIZAÇÃO PLANETÁRIA</h3>
-                        <small>IMAGENS E DADOS GEOGRÁFICOS</small>
-                    </div>
-
-                    <span class="live-label">OBSERVAÇÃO</span>
-                </div>
-
-                <div class="map-controls">
-
-                    <select id="satelliteSelect">
-                        <option value="MODIS_Terra_CorrectedReflectance_TrueColor">
-                            NASA TERRA
-                        </option>
-
-                        <option value="MODIS_Aqua_CorrectedReflectance_TrueColor">
-                            NASA AQUA
-                        </option>
-                    </select>
-
-                    <input type="date" id="imageDate">
-
-                    <button id="applyImageButton">
-                        APLICAR IMAGEM
-                    </button>
-
-                </div>
-
-                <div id="map"></div>
-
-                <div class="map-footer">
-                    <span>FONTE: NASA GIBS / OPENSTREETMAP</span>
-                    <span id="imageDateLabel">DATA DA IMAGEM: --</span>
-                </div>
-
-            </div>
-
-            <aside class="events-panel">
-
-                <div class="panel-header">
-                    <div>
-                        <h3>EVENTOS GLOBAIS</h3>
-                        <small>NASA EARTH OBSERVATORY</small>
-                    </div>
-                    <span class="event-indicator"></span>
-                </div>
-
-                <div class="event-filters">
-                    <select id="categoryFilter">
-                        <option value="all">TODAS AS CATEGORIAS</option>
-                        <option value="wildfires">INCÊNDIOS</option>
-                        <option value="severeStorms">TEMPESTADES</option>
-                        <option value="volcanoes">VULCÕES</option>
-                        <option value="floods">INUNDAÇÕES</option>
-                        <option value="earthquakes">TERREMOTOS</option>
-                        <option value="landslides">DESLIZAMENTOS</option>
-                    </select>
-                </div>
-
-                <div id="eventList" class="event-list">
-                    <p class="loading">Carregando eventos...</p>
-                </div>
-
-            </aside>
-
-        </section>
-
-        <section class="information">
-
-            <div class="info-card">
-                <h3>NASA GIBS</h3>
-                <p>
-                    Serviço da NASA que disponibiliza imagens
-                    de observação da Terra por satélites.
-                </p>
-                <a href="https://www.earthdata.nasa.gov/data/tools/gibs"
-                   target="_blank" rel="noopener">
-                    DOCUMENTAÇÃO ↗
-                </a>
-            </div>
-
-            <div class="info-card">
-                <h3>NASA EONET</h3>
-                <p>
-                    Catálogo de eventos naturais e informações
-                    geográficas atualizadas.
-                </p>
-                <a href="https://eonet.gsfc.nasa.gov/"
-                   target="_blank" rel="noopener">
-                    ACESSAR NASA EONET ↗
-                </a>
-            </div>
-
-            <div class="info-card">
-                <h3>OPENSTREETMAP</h3>
-                <p>
-                    Mapa mundial interativo para navegação
-                    e localização geográfica.
-                </p>
-                <a href="https://www.openstreetmap.org/"
-                   target="_blank" rel="noopener">
-                    ACESSAR MAPA ↗
-                </a>
-            </div>
-
-        </section>
-
-        <footer>
-            ZAVEN TECHNOLOGIES © 2026 |
-            SISTEMA EXPERIMENTAL DE OBSERVAÇÃO PLANETÁRIA
-        </footer>
-
-    </main>
-
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="script.js"></script>
-
+  <script src="app.js"></script>
 </body>
 </html>

@@ -3,148 +3,114 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070b12">
   <title>ZAVEN | Security Scanner</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="background-grid"></div>
-
   <header class="topbar">
     <a class="brand" href="#">
-      <span class="brand-icon">Z</span>
-      <span>ZAVEN<span class="brand-light"> SECURITY</span></span>
+      <span class="logo">Z</span>
+      <span>ZAVEN <small>SECURITY</small></span>
     </a>
-    <div class="top-status">
-      <span class="status-dot"></span>
-      DEFENSIVE ANALYSIS
-    </div>
+    <span class="online"><i></i> PASSIVE ANALYSIS</span>
   </header>
 
   <main class="container">
     <section class="hero">
-      <div class="eyebrow">WEB SECURITY INTELLIGENCE</div>
-      <h1>SECURITY<span> SCANNER</span></h1>
+      <span class="eyebrow">WEB SECURITY INTELLIGENCE</span>
+      <h1>SECURITY <span>SCANNER</span></h1>
       <p>
-        Analise configurações de segurança HTTP do seu site
-        com verificações passivas e um relatório organizado.
+        Análise passiva de configurações de segurança
+        e cabeçalhos HTTP de sites públicos.
       </p>
     </section>
 
-    <section class="scanner-panel">
-      <div class="panel-heading">
+    <section class="panel">
+      <div class="panel-title">
         <div>
-          <span class="section-label">01 / TARGET</span>
-          <h2>Site para analisar</h2>
+          <span class="eyebrow">01 / TARGET</span>
+          <h2>Iniciar análise</h2>
         </div>
-        <span class="panel-tag">HTTPS ONLY</span>
+        <span class="tag">HTTPS</span>
       </div>
 
-      <label for="siteUrl">URL do seu site</label>
-      <div class="input-wrap">
-        <span class="input-prefix">https://</span>
-        <input
-          id="siteUrl"
-          type="text"
-          placeholder="meusite.com.br"
-          autocomplete="url"
-          spellcheck="false"
-        >
+      <label for="siteUrl">Endereço do site</label>
+
+      <div class="input-area">
+        <span>URL</span>
+        <input id="siteUrl" type="text"
+          placeholder="https://exemplo.com"
+          autocomplete="url">
       </div>
 
-      <div class="authorization">
-        <input id="authorized" type="checkbox">
-        <label for="authorized">
-          Confirmo que sou proprietário deste site ou tenho
-          autorização para analisar sua configuração.
-        </label>
-      </div>
+      <p class="hint">
+        O scanner consulta apenas informações públicas da página inicial.
+      </p>
 
-      <button id="generateToken" class="secondary-button">
-        GERAR CÓDIGO DE VERIFICAÇÃO
+      <button id="scanButton" class="primary">
+        <span>INICIAR SCAN</span>
+        <span>→</span>
       </button>
 
-      <div id="verificationBox" class="verification-box hidden">
-        <div class="section-label">02 / DOMAIN OWNERSHIP</div>
-        <h3>Comprove o controle do domínio</h3>
-        <p>
-          Crie o arquivo abaixo no seu site. Ele permite confirmar
-          que você controla o domínio antes da análise.
-        </p>
-
-        <div class="file-path">
-          <span>Arquivo:</span>
-          <code>/.well-known/zaven-security.txt</code>
-        </div>
-
-        <div class="token-label">Conteúdo do arquivo:</div>
-        <div class="token-row">
-          <code id="tokenValue"></code>
-          <button id="copyToken" class="copy-button">COPIAR</button>
-        </div>
-
-        <p class="small-note">
-          O arquivo deve responder publicamente em HTTPS e conter
-          exatamente o código mostrado acima.
-        </p>
-
-        <button id="startScan" class="primary-button">
-          VERIFICAR DOMÍNIO E INICIAR ANÁLISE
-        </button>
-      </div>
-
-      <div id="statusMessage" class="status-message" aria-live="polite"></div>
+      <div id="status" class="status" aria-live="polite"></div>
     </section>
 
     <section id="results" class="results hidden">
-      <div class="results-heading">
+      <div class="result-heading">
         <div>
-          <span class="section-label">03 / REPORT</span>
-          <h2>Relatório de segurança</h2>
-          <p id="scannedHost" class="muted"></p>
+          <span class="eyebrow">02 / SECURITY REPORT</span>
+          <h2>Relatório encontrado</h2>
+          <p id="targetName" class="muted"></p>
         </div>
-        <span id="scanStatus" class="report-badge">CONCLUÍDO</span>
+        <span class="tag success">FINALIZADO</span>
       </div>
 
-      <div class="summary-grid">
-        <div class="summary-card">
+      <div class="stats">
+        <div class="stat high">
           <span>ALTO</span>
           <strong id="highCount">0</strong>
         </div>
-        <div class="summary-card">
+        <div class="stat medium">
           <span>MÉDIO</span>
           <strong id="mediumCount">0</strong>
         </div>
-        <div class="summary-card">
+        <div class="stat low">
           <span>BAIXO</span>
           <strong id="lowCount">0</strong>
         </div>
-        <div class="summary-card">
+        <div class="stat pass">
           <span>OK</span>
           <strong id="passCount">0</strong>
         </div>
       </div>
 
-      <div class="report-toolbar">
-        <h3>Verificações realizadas</h3>
+      <div class="section-heading">
+        <h3>Verificações</h3>
         <span id="httpStatus" class="muted"></span>
       </div>
 
-      <div id="findings" class="findings"></div>
+      <div id="findings"></div>
+
+      <div class="contact-box">
+        <span class="eyebrow">RESPONSIBLE DISCLOSURE</span>
+        <h3>Contato de segurança</h3>
+        <p id="securityContact">
+          Nenhum contato público foi encontrado.
+        </p>
+      </div>
 
       <div class="disclaimer">
-        <strong>Importante:</strong>
-        este relatório avalia algumas configurações HTTP observáveis.
-        Uma configuração ausente não prova, sozinha, que existe uma
-        vulnerabilidade explorável. A análise não substitui uma
-        auditoria profissional.
+        <strong>Importante:</strong> ausência de um cabeçalho não
+        comprova, sozinha, uma vulnerabilidade explorável.
+        Este relatório é uma avaliação limitada de configurações HTTP.
       </div>
     </section>
 
     <footer>
       <span>ZAVEN SECURITY SCANNER</span>
-      <span>PASSIVE ANALYSIS / EDUCATIONAL PROJECT</span>
+      <span>PASSIVE SECURITY ANALYSIS</span>
     </footer>
   </main>
 

@@ -53,6 +53,8 @@ button {
     letter-spacing: 1px;
 }
 
+/* LOGO ZAVEN ATUALIZADA */
+
 .brand small {
     color: #8da5c7;
     font-size: 9px;
@@ -62,15 +64,35 @@ button {
 }
 
 .logo {
-    width: 37px;
-    height: 37px;
-    border-radius: 9px;
-    display: grid;
-    place-items: center;
+    width: 39px;
+    height: 39px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
     background: linear-gradient(135deg, #1769ff, #00c5ff);
-    font-size: 24px;
-    font-weight: 900;
+
+    color: #ffffff;
+    font-family: Arial Black, Arial, Helvetica, sans-serif;
+    font-size: 27px;
+    font-weight: 1000;
+    font-style: normal;
+    line-height: 1;
+
+    letter-spacing: -3px;
+    padding-right: 3px;
+
+    box-shadow: 0 4px 16px #1769ff35;
+    transition: .25s ease;
 }
+
+.logo:hover {
+    transform: scale(1.06);
+    box-shadow: 0 5px 22px #1769ff65;
+}
+
+/* FIM DA LOGO */
 
 .top-actions {
     display: flex;

@@ -1,479 +1,476 @@
 
-const canvas = document.getElementById("artCanvas");
-const ctx = canvas.getContext("2d");
+(() => {
+  "use strict";
 
-const fields = {
-    company: document.getElementById("company"),
-    title: document.getElementById("title"),
-    description: document.getElementById("description"),
-    price: document.getElementById("price"),
-    extra: document.getElementById("extra"),
-    primary: document.getElementById("primaryColor"),
-    accent: document.getElementById("accentColor"),
-    background: document.getElementById("backgroundColor"),
-    template: document.getElementById("template"),
-    format: document.getElementById("format")
-};
+  const $ = (id) => document.getElementById(id);
 
-let productImage = null;
+  // NOTIFICAÇÕES
+  const toast = (message) => {
+    const el = $("toast");
+    el.textContent = message;
+    el.classList.add("show");
 
-const original = {
-    company: "SUA EMPRESA",
-    title: "SUPER OFERTA",
-    description: "Aproveite esta oportunidade especial!",
-    price: "49,90",
-    extra: "OFERTA POR TEMPO LIMITADO",
-    primary: "#1769ff",
-    accent: "#00d5ff",
-    background: "#080d18",
-    template: "modern",
-    format: "square"
-};
+    clearTimeout(toast.timer);
 
-const formats = {
-    square: [1080, 1080],
-    portrait: [1080, 1350],
-    story: [1080, 1920]
-};
+    toast.timer = setTimeout(() => {
+      el.classList.remove("show");
+    }, 2400);
+  };
 
-function getData() {
-    return {
-        company: fields.company.value.trim() || "SUA EMPRESA",
-        title: fields.title.value.trim() || "SUA PROMOÇÃO",
-        description: fields.description.value.trim(),
-        price: fields.price.value.trim(),
-        extra: fields.extra.value.trim(),
-        primary: fields.primary.value,
-        accent: fields.accent.value,
-        background: fields.background.value,
-        template: fields.template.value,
-        format: fields.format.value
-    };
-}
+  // NAVEGAÇÃO
+  const pageNames = {
+    inicio: "Visão geral",
+    design: "Design Studio",
+    tools: "Ferramentas",
+    business: "Business",
+    security: "Security Lab",
+    notes: "Bloco de notas"
+  };
 
-function roundedRect(x, y, w, h, r, color) {
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, r);
-    ctx.fillStyle = color;
-    ctx.fill();
-}
+  function showPage(name) {
+    if (!pageNames[name]) return;
 
-function drawText(text, x, y, maxWidth, fontSize, color, weight = "bold", align = "left") {
-    ctx.fillStyle = color;
-    ctx.font = `${weight} ${fontSize}px Arial`;
-    ctx.textAlign = align;
-    ctx.textBaseline = "alphabetic";
+    document.querySelectorAll(".page").forEach(page => {
+      page.classList.toggle("active", page.id === `page-${name}`);
+    });
 
-    const words = text.split(/\s+/);
-    let line = "";
-    let lines = [];
+    document.querySelectorAll(".nav-item").forEach(button => {
+      button.classList.toggle("active", button.dataset.page === name);
+    });
 
-    for (const word of words) {
-        const test = line ? line + " " + word : word;
+    $("pageCrumb").textContent = pageNames[name];
+    $("sidebar").classList.remove("open");
 
-        if (ctx.measureText(test).width > maxWidth && line) {
-            lines.push(line);
-            line = word;
-        } else {
-            line = test;
-        }
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+
+    if (name === "design") {
+      drawDesign();
     }
+  }
+
+  document.querySelectorAll("[data-page]").forEach(button => {
+    button.addEventListener("click", () => {
+      showPage(button.dataset.page);
+    });
+  });
+
+  document.querySelectorAll("[data-go]").forEach(button => {
+    button.addEventListener("click", () => {
+      showPage(button.dataset.go);
+    });
+  });
+
+  $("menuBtn").addEventListener("click", () => {
+    $("sidebar").classList.toggle("open");
+  });
+
+  document.addEventListener("click", event => {
+    if (
+      window.innerWidth <= 760 &&
+      $("sidebar").classList.contains("open") &&
+      !$("sidebar").contains(event.target) &&
+      !$("menuBtn").contains(event.target)
+    ) {
+      $("sidebar").classList.remove("open");
+    }
+  });
+
+  // DESIGN STUDIO
+  const canvas = $("designCanvas");
+  const ctx = canvas.getContext("2d");
+
+  function drawDesign() {
+    const format = $("designFormat").value;
+
+    const dimensions =
+      format === "portrait" ? [432, 540] :
+      format === "story" ? [304, 540] :
+      [540, 540];
+
+    canvas.width = dimensions[0];
+    canvas.height = dimensions[1];
+
+    const w = canvas.width;
+    const h = canvas.height;
+    const accent = $("designColor").value;
+
+    const gradient = ctx.createLinearGradient(0, 0, w, h);
+
+    gradient.addColorStop(0, "#101b2d");
+    gradient.addColorStop(1, "#080d17");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = accent;
+    ctx.globalAlpha = .18;
+
+    ctx.beginPath();
+    ctx.arc(w * .85, h * .18, Math.min(w, h) * .43, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.globalAlpha = 1;
+
+    ctx.strokeStyle = accent;
+    ctx.globalAlpha = .65;
+    ctx.lineWidth = 1;
+
+    ctx.strokeRect(24, 24, w - 48, h - 48);
+
+    ctx.globalAlpha = 1;
+
+    const pad = w * .09;
+
+    ctx.fillStyle = "#a9c8ff";
+    ctx.font = `bold ${Math.max(10, w * .025)}px Arial`;
+
+    ctx.fillText(
+      ($("designBrand").value || "ZAVEN").toUpperCase().slice(0, 35),
+      pad,
+      h * .14
+    );
+
+    // TÍTULO
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `900 ${Math.max(25, w * .09)}px Arial`;
+
+    const words = (
+      $("designTitle").value || "SUA IDEIA AQUI"
+    ).toUpperCase().split(/\s+/);
+
+    const maxWidth = w - pad * 2;
+    let lines = [];
+    let line = "";
+
+    words.forEach(word => {
+      const test = line ? `${line} ${word}` : word;
+
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    });
 
     if (line) lines.push(line);
 
-    lines.forEach((item, index) => {
-        ctx.fillText(item, x, y + index * fontSize * 1.2, maxWidth);
+    const lineHeight = Math.max(31, w * .105);
+    const titleStart = h * .39 - ((lines.length - 1) * lineHeight) / 2;
+
+    lines.slice(0, 5).forEach((text, index) => {
+      ctx.fillText(
+        text,
+        pad,
+        titleStart + index * lineHeight,
+        maxWidth
+      );
     });
 
-    return lines.length * fontSize * 1.2;
-}
-
-function drawImageCover(img, x, y, w, h) {
-    const imageRatio = img.width / img.height;
-    const areaRatio = w / h;
-
-    let sx = 0;
-    let sy = 0;
-    let sw = img.width;
-    let sh = img.height;
-
-    if (imageRatio > areaRatio) {
-        sw = img.height * areaRatio;
-        sx = (img.width - sw) / 2;
-    } else {
-        sh = img.width / areaRatio;
-        sy = (img.height - sh) / 2;
-    }
-
-    ctx.save();
-
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, 30);
-    ctx.clip();
-
-    ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-
-    ctx.restore();
-}
-
-function drawDecorations(w, h, color, accent) {
-    const gradient = ctx.createLinearGradient(0, 0, w, h);
-    gradient.addColorStop(0, color);
-    gradient.addColorStop(1, accent);
-
-    ctx.save();
-    ctx.globalAlpha = 0.13;
-
-    ctx.fillStyle = gradient;
-    ctx.beginPath();
-    ctx.arc(w * 0.88, h * 0.12, w * 0.28, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(w * 0.05, h * 0.85, w * 0.24, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-}
-
-function drawBackground(data, w, h) {
-    if (data.template === "elegant") {
-        ctx.fillStyle = "#17130f";
-    } else {
-        ctx.fillStyle = data.background;
-    }
-
-    ctx.fillRect(0, 0, w, h);
-
-    if (data.template === "modern") {
-        drawDecorations(w, h, data.primary, data.accent);
-
-        const gradient = ctx.createLinearGradient(0, 0, w, h);
-        gradient.addColorStop(0, data.background);
-        gradient.addColorStop(1, data.primary + "55");
-
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, w, h);
-    }
-
-    if (data.template === "minimal") {
-        ctx.fillStyle = data.background;
-        ctx.fillRect(0, 0, w, h);
-    }
-
-    if (data.template === "sale") {
-        ctx.fillStyle = data.primary;
-        ctx.beginPath();
-        ctx.moveTo(w * 0.65, 0);
-        ctx.lineTo(w, 0);
-        ctx.lineTo(w, h);
-        ctx.lineTo(w * 0.8, h);
-        ctx.fill();
-
-        ctx.fillStyle = data.accent;
-        ctx.globalAlpha = 0.16;
-        ctx.fillRect(0, h * 0.75, w, h * 0.25);
-        ctx.globalAlpha = 1;
-    }
-
-    if (data.template === "elegant") {
-        ctx.strokeStyle = "#c9a66b";
-        ctx.lineWidth = 4;
-        ctx.strokeRect(35, 35, w - 70, h - 70);
-    }
-}
-
-function render() {
-    const data = getData();
-    const [w, h] = formats[data.format];
-
-    canvas.width = w;
-    canvas.height = h;
-
-    const scale = w / 1080;
-    const story = data.format === "story";
-
-    const margin = 75 * scale;
-    const center = w / 2;
-
-    drawBackground(data, w, h);
-
-    const isElegant = data.template === "elegant";
-    const textColor = isElegant ? "#f4e8d1" : "#ffffff";
-    const muted = isElegant ? "#c9bba7" : "#c4d3e8";
-
-    // Marca
-    const brandY = story ? 125 : 105;
-
-    ctx.fillStyle = isElegant ? "#c9a66b" : data.accent;
-    ctx.fillRect(margin, brandY - 23 * scale, 7 * scale, 37 * scale);
-
-    drawText(
-        data.company.toUpperCase(),
-        margin + 22 * scale,
-        brandY,
-        w - margin * 2,
-        28 * scale,
-        textColor
-    );
-
-    // Linha decorativa
-    ctx.fillStyle = isElegant ? "#c9a66b" : data.primary;
-    ctx.fillRect(margin, brandY + 35 * scale, w - margin * 2, 3 * scale);
-
-    // Conteúdo principal
-    const titleY = story ? 300 : 235;
-    const titleSize = story ? 90 : 82;
-
-    const titleHeight = drawText(
-        data.title.toUpperCase(),
-        margin,
-        titleY,
-        w - margin * 2,
-        titleSize * scale,
-        textColor
-    );
-
-    const descriptionY = titleY + titleHeight + 20 * scale;
-
-    drawText(
-        data.description,
-        margin,
-        descriptionY,
-        w - margin * 2,
-        30 * scale,
-        muted,
-        "normal"
-    );
-
-    // Área da imagem
-    const imageY = story ? 650 : 440;
-    const imageHeight = story ? 520 : 390;
-
-    const imageX = margin;
-    const imageWidth = w - margin * 2;
-
-    if (productImage) {
-        drawImageCover(
-            productImage,
-            imageX,
-            imageY,
-            imageWidth,
-            imageHeight
-        );
-    } else {
-        const placeholder = ctx.createLinearGradient(
-            imageX, imageY, imageX + imageWidth, imageY + imageHeight
-        );
-
-        placeholder.addColorStop(0, data.primary);
-        placeholder.addColorStop(1, data.background);
-
-        roundedRect(
-            imageX,
-            imageY,
-            imageWidth,
-            imageHeight,
-            30 * scale,
-            placeholder
-        );
-
-        ctx.save();
-        ctx.fillStyle = "#ffffff";
-        ctx.globalAlpha = 0.14;
-        ctx.font = `bold ${100 * scale}px Arial`;
-        ctx.textAlign = "center";
-        ctx.fillText("Z", center, imageY + imageHeight / 2 + 35 * scale);
-        ctx.restore();
-
-        drawText(
-            "SUA IMAGEM AQUI",
-            center,
-            imageY + imageHeight / 2 + 100 * scale,
-            imageWidth - 30,
-            22 * scale,
-            "#ffffff",
-            "bold",
-            "center"
-        );
-    }
-
-    // Preço e informações
-    const bottomY = imageY + imageHeight + 95 * scale;
-
-    if (data.price) {
-        const priceGradient = ctx.createLinearGradient(
-            margin, bottomY, w - margin, bottomY
-        );
-
-        priceGradient.addColorStop(0, data.primary);
-        priceGradient.addColorStop(1, data.accent);
-
-        roundedRect(
-            margin,
-            bottomY - 58 * scale,
-            w - margin * 2,
-            155 * scale,
-            22 * scale,
-            priceGradient
-        );
-
-        drawText(
-            "POR APENAS",
-            margin + 30 * scale,
-            bottomY - 15 * scale,
-            w - margin * 2 - 60 * scale,
-            20 * scale,
-            "#ffffff"
-        );
-
-        drawText(
-            "R$ " + data.price,
-            margin + 30 * scale,
-            bottomY + 65 * scale,
-            w - margin * 2 - 60 * scale,
-            66 * scale,
-            "#ffffff"
-        );
-    }
-
-    // Texto adicional
-    const footerY = h - 105 * scale;
-
-    if (data.extra) {
-        drawText(
-            data.extra.toUpperCase(),
-            center,
-            footerY,
-            w - margin * 2,
-            23 * scale,
-            textColor,
-            "bold",
-            "center"
-        );
-    }
-
-    // Assinatura
-    ctx.save();
-    ctx.globalAlpha = 0.65;
-
-    drawText(
-        "CRIADO COM ZAVEN DESIGN",
-        center,
-        h - 48 * scale,
-        w - margin * 2,
-        15 * scale,
-        muted,
-        "bold",
-        "center"
-    );
-
-    ctx.restore();
-
-    document.getElementById("resolution").textContent =
-        `${w} × ${h}`;
-
-    document.getElementById("primaryValue").textContent =
-        data.primary.toUpperCase();
-
-    document.getElementById("accentValue").textContent =
-        data.accent.toUpperCase();
-
-    document.getElementById("backgroundValue").textContent =
-        data.background.toUpperCase();
-}
-
-// Atualização automática
-Object.values(fields).forEach(field => {
-    field.addEventListener("input", render);
-    field.addEventListener("change", render);
-});
-
-// Upload de imagem
-document.getElementById("imageUpload").addEventListener("change", event => {
-    const file = event.target.files[0];
-
-    if (!file) return;
-
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-        alert("Selecione uma imagem JPG, PNG ou WEBP.");
-        event.target.value = "";
-        return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-        alert("A imagem deve ter no máximo 10 MB.");
-        event.target.value = "";
-        return;
-    }
-
-    const reader = new FileReader();
-
-    reader.onload = () => {
-        const img = new Image();
-
-        img.onload = () => {
-            productImage = img;
-            render();
-        };
-
-        img.onerror = () => {
-            alert("Não foi possível carregar essa imagem.");
-        };
-
-        img.src = reader.result;
-    };
-
-    reader.readAsDataURL(file);
-});
-
-// Remover imagem
-document.getElementById("removeImage").addEventListener("click", () => {
-    productImage = null;
-    document.getElementById("imageUpload").value = "";
-    render();
-});
-
-// Restaurar configurações
-function resetEditor() {
-    Object.keys(original).forEach(key => {
-        fields[key].value = original[key];
+    // DESCRIÇÃO
+    ctx.fillStyle = "#aab8cc";
+    ctx.font = `${Math.max(12, w * .027)}px Arial`;
+
+    const desc = $("designDesc").value || "";
+    const descWords = desc.split(/\s+/);
+
+    let descLine = "";
+    let descLines = [];
+
+    descWords.forEach(word => {
+      const test = descLine ? `${descLine} ${word}` : word;
+
+      if (ctx.measureText(test).width > maxWidth && descLine) {
+        descLines.push(descLine);
+        descLine = word;
+      } else {
+        descLine = test;
+      }
     });
 
-    productImage = null;
-    document.getElementById("imageUpload").value = "";
+    if (descLine) descLines.push(descLine);
 
-    render();
-}
+    descLines.slice(0, 4).forEach((text, index) => {
+      ctx.fillText(
+        text,
+        pad,
+        titleStart + lines.length * lineHeight + 22 +
+        index * Math.max(17, w * .04),
+        maxWidth
+      );
+    });
 
-document.getElementById("resetBtn").addEventListener("click", resetEditor);
+    // BOTÃO DE DESTAQUE
+    const badgeY = h * .79;
 
-// Exportar PNG
-function downloadArt() {
-    render();
+    ctx.fillStyle = accent;
+    ctx.fillRect(
+      pad,
+      badgeY,
+      maxWidth,
+      Math.max(42, h * .09)
+    );
 
-    canvas.toBlob(blob => {
-        if (!blob) {
-            alert("Não foi possível gerar a imagem.");
-            return;
+    ctx.fillStyle = "#fff";
+    ctx.font = `bold ${Math.max(13, w * .033)}px Arial`;
+
+    ctx.fillText(
+      ($("designPrice").value || "SAIBA MAIS").toUpperCase().slice(0, 25),
+      pad + 14,
+      badgeY + Math.max(27, h * .057),
+      maxWidth - 28
+    );
+
+    ctx.fillStyle = "#71839d";
+    ctx.font = `${Math.max(9, w * .019)}px Arial`;
+
+    ctx.fillText(
+      "ZAVEN HUB  •  CRIATIVIDADE SEM LIMITES",
+      pad,
+      h - pad * .62
+    );
+  }
+
+  [
+    "designBrand",
+    "designTitle",
+    "designDesc",
+    "designPrice",
+    "designColor",
+    "designFormat"
+  ].forEach(id => {
+    $(id).addEventListener("input", drawDesign);
+  });
+
+  $("downloadDesign").addEventListener("click", () => {
+    drawDesign();
+
+    const link = document.createElement("a");
+
+    link.download = "zaven-design.png";
+    link.href = canvas.toDataURL("image/png");
+
+    link.click();
+
+    toast("Arte PNG exportada.");
+  });
+
+  drawDesign();
+
+  // CONTADOR DE TEXTO
+  function updateCounter() {
+    const value = $("counterText").value;
+
+    $("charCount").textContent = value.length;
+
+    const trimmed = value.trim();
+
+    $("wordCount").textContent =
+      trimmed ? trimmed.split(/\s+/).length : 0;
+  }
+
+  $("counterText").addEventListener("input", updateCounter);
+
+  // FORMATADOR JSON
+  function processJson(compact) {
+    const output = $("jsonResult");
+
+    try {
+      const parsed = JSON.parse($("jsonInput").value);
+
+      output.textContent = JSON.stringify(
+        parsed,
+        null,
+        compact ? 0 : 2
+      );
+
+      output.style.color = "#91b9ff";
+
+    } catch (error) {
+      output.textContent =
+        "JSON inválido. Confira vírgulas, aspas e chaves.";
+
+      output.style.color = "#ff9a9a";
+    }
+  }
+
+  $("formatJson").addEventListener("click", () => {
+    processJson(false);
+  });
+
+  $("minifyJson").addEventListener("click", () => {
+    processJson(true);
+  });
+
+  // GERADOR DE PALETAS
+  function makePalette() {
+    const holder = $("palette");
+
+    holder.innerHTML = "";
+
+    for (let i = 0; i < 5; i++) {
+      const color = "#" +
+        Math.floor(Math.random() * 16777215)
+          .toString(16)
+          .padStart(6, "0");
+
+      const swatch = document.createElement("button");
+
+      swatch.className = "swatch";
+      swatch.style.background = color;
+      swatch.title = `Copiar ${color}`;
+
+      const label = document.createElement("span");
+
+      label.textContent = color.toUpperCase();
+
+      swatch.appendChild(label);
+
+      swatch.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(color);
+          toast(`${color.toUpperCase()} copiado.`);
+        } catch {
+          toast(`Cor: ${color.toUpperCase()}`);
         }
+      });
 
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
+      holder.appendChild(swatch);
+    }
+  }
 
-        link.href = url;
-        link.download = "zaven-arte-promocional.png";
+  $("newPalette").addEventListener("click", makePalette);
 
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
+  makePalette();
 
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }, "image/png");
-}
+  // CALCULADORA
+  $("calculate").addEventListener("click", () => {
+    const aText = $("calcA").value;
+    const bText = $("calcB").value;
 
-document.getElementById("downloadBtn").addEventListener("click", downloadArt);
-document.getElementById("downloadTop").addEventListener("click", downloadArt);
+    if (aText === "" || bText === "") {
+      $("calcResult").textContent = "Preencha os dois números.";
+      return;
+    }
 
-// Inicialização
-render();
+    const a = Number(aText);
+    const b = Number(bText);
+    const op = $("calcOp").value;
+
+    if (op === "/" && b === 0) {
+      $("calcResult").textContent =
+        "Não é possível dividir por zero.";
+      return;
+    }
+
+    const result =
+      op === "+" ? a + b :
+      op === "-" ? a - b :
+      op === "*" ? a * b :
+      a / b;
+
+    $("calcResult").textContent =
+      `Resultado: ${
+        Number.isFinite(result)
+          ? result.toLocaleString("pt-BR", {
+              maximumFractionDigits: 8
+            })
+          : "inválido"
+      }`;
+  });
+
+  // ESTIMADOR DE PROJETOS
+  const money = value => {
+    return value.toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL"
+    });
+  };
+
+  $("estimateBtn").addEventListener("click", () => {
+    const hours = Number($("hours").value);
+    const rate = Number($("hourRate").value);
+    const extra = Number($("extraCost").value);
+
+    if (
+      [hours, rate, extra].some(
+        number => !Number.isFinite(number) || number < 0
+      )
+    ) {
+      toast("Use valores válidos e não negativos.");
+      return;
+    }
+
+    $("estimateTotal").textContent =
+      money(hours * rate + extra);
+  });
+
+  $("estimateBtn").click();
+
+  // BLOCO DE NOTAS
+  const NOTES_KEY = "zaven_hub_notes_v1";
+
+  try {
+    $("notesArea").value =
+      localStorage.getItem(NOTES_KEY) || "";
+  } catch {
+    $("saveState").textContent =
+      "Armazenamento indisponível";
+  }
+
+  $("notesArea").addEventListener("input", () => {
+    try {
+      localStorage.setItem(
+        NOTES_KEY,
+        $("notesArea").value
+      );
+
+      $("saveState").textContent =
+        "Salvo neste navegador";
+
+    } catch {
+      $("saveState").textContent =
+        "Não foi possível salvar";
+    }
+  });
+
+  $("clearNotes").addEventListener("click", () => {
+    if (!confirm("Deseja apagar todas as anotações deste navegador?")) {
+      return;
+    }
+
+    $("notesArea").value = "";
+
+    try {
+      localStorage.removeItem(NOTES_KEY);
+    } catch {}
+
+    $("saveState").textContent = "Anotações limpas";
+
+    toast("Anotações apagadas.");
+  });
+
+  $("downloadNotes").addEventListener("click", () => {
+    const blob = new Blob(
+      [$("notesArea").value],
+      { type: "text/plain;charset=utf-8" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "anotacoes-zaven.txt";
+
+    link.click();
+
+    URL.revokeObjectURL(url);
+
+    toast("Arquivo TXT exportado.");
+  });
+
+})();

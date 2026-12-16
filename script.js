@@ -1,476 +1,366 @@
 
-(() => {
-  "use strict";
+/* CONFIGURAÇÃO SUPABASE */
+const SUPABASE_URL = "COLOQUE_SUA_SUPABASE_URL";
+const SUPABASE_ANON_KEY = "COLOQUE_SUA_SUPABASE_ANON_KEY";
 
-  const $ = (id) => document.getElementById(id);
+const supabaseConfigured =
+  SUPABASE_URL.startsWith("https://") &&
+  SUPABASE_ANON_KEY.length > 30 &&
+  !SUPABASE_URL.includes("COLOQUE_");
 
-  // NOTIFICAÇÕES
-  const toast = (message) => {
-    const el = $("toast");
-    el.textContent = message;
-    el.classList.add("show");
+const supabase = supabaseConfigured
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
 
-    clearTimeout(toast.timer);
+let currentUser = null;
+let currentPlan = null;
+let authMode = "login";
 
-    toast.timer = setTimeout(() => {
-      el.classList.remove("show");
-    }, 2400);
-  };
+const $ = id => document.getElementById(id);
 
-  // NAVEGAÇÃO
-  const pageNames = {
-    inicio: "Visão geral",
-    design: "Design Studio",
-    tools: "Ferramentas",
-    business: "Business",
-    security: "Security Lab",
-    notes: "Bloco de notas"
-  };
+function toast(message) {
+  const el = $("toast");
+  el.textContent = message;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2800);
+}
 
-  function showPage(name) {
-    if (!pageNames[name]) return;
+function setAuthMessage(message, isError = false) {
+  $("authMessage").textContent = message;
+  $("authMessage").style.color = isError ? "#ff8d8d" : "#42c99a";
+}
 
-    document.querySelectorAll(".page").forEach(page => {
-      page.classList.toggle("active", page.id === `page-${name}`);
+function setTrialMessage(message, isError = false) {
+  $("trialMessage").textContent = message;
+  $("trialMessage").style.color = isError ? "#ff8d8d" : "#42c99a";
+}
+
+/* AUTENTICAÇÃO */
+function setAuthMode(mode) {
+  authMode = mode;
+  $("loginTab").classList.toggle("active", mode === "login");
+  $("registerTab").classList.toggle("active", mode === "register");
+  $("passwordArea").classList.toggle("hidden", mode === "magic");
+  $("authSubmit").textContent = mode === "login" ? "Entrar" : "Criar conta";
+  $("authMessage").textContent = "";
+}
+
+$("loginTab").addEventListener("click", () => setAuthMode("login"));
+$("registerTab").addEventListener("click", () => setAuthMode("register"));
+$("magicLink").addEventListener("click", async () => {
+  const email = $("email").value.trim();
+  if (!supabase) return setAuthMessage("Configure o Supabase primeiro.", true);
+  if (!email) return setAuthMessage("Informe seu e-mail.", true);
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { emailRedirectTo: location.origin + location.pathname }
+  });
+  setAuthMessage(error ? error.message : "Confira seu e-mail para acessar sua conta.", !!error);
+});
+
+$("authForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!supabase) return setAuthMessage("Configure a URL e a chave pública do Supabase no script.js.", true);
+
+  const email = $("email").value.trim();
+  const password = $("password").value;
+
+  if (authMode === "register") {
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: location.origin + location.pathname }
     });
+    setAuthMessage(error ? error.message : "Cadastro enviado! Confirme seu e-mail para entrar.", !!error);
+  } else {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setAuthMessage(error ? error.message : "Login realizado!");
+    if (!error) await loadSession();
+  }
+});
 
-    document.querySelectorAll(".nav-item").forEach(button => {
-      button.classList.toggle("active", button.dataset.page === name);
-    });
+async function loadSession() {
+  if (!supabase) return;
+  const { data, error } = await supabase.auth.getSession();
+  if (error) console.error(error);
+  currentUser = data.session?.user || null;
+  await updateApp();
+}
 
-    $("pageCrumb").textContent = pageNames[name];
-    $("sidebar").classList.remove("open");
+async function updateApp() {
+  $("authScreen").classList.toggle("hidden", !!currentUser);
+  $("app").classList.toggle("hidden", !currentUser);
 
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
+  if (!currentUser) return;
 
-    if (name === "design") {
-      drawDesign();
-    }
+  $("userEmail").textContent = currentUser.email || "";
+  $("trialEmail").value = currentUser.email || "";
+
+  await loadPlan();
+}
+
+async function loadPlan() {
+  if (!currentUser || !supabase) return;
+
+  const { data, error } = await supabase.rpc("get_my_plan");
+
+  if (error) {
+    console.error("Erro ao consultar plano:", error);
+    currentPlan = { plan: "FREE", status: "free", trial_ends_at: null };
+  } else {
+    currentPlan = data;
   }
 
-  document.querySelectorAll("[data-page]").forEach(button => {
-    button.addEventListener("click", () => {
-      showPage(button.dataset.page);
-    });
-  });
+  const plan = currentPlan?.plan || "FREE";
+  $("planBadge").textContent = plan;
+  $("sidePlan").textContent = plan;
+  $("homePlan").textContent = plan;
+  $("subscriptionPlan").textContent = plan;
 
-  document.querySelectorAll("[data-go]").forEach(button => {
-    button.addEventListener("click", () => {
-      showPage(button.dataset.go);
-    });
-  });
-
-  $("menuBtn").addEventListener("click", () => {
-    $("sidebar").classList.toggle("open");
-  });
-
-  document.addEventListener("click", event => {
-    if (
-      window.innerWidth <= 760 &&
-      $("sidebar").classList.contains("open") &&
-      !$("sidebar").contains(event.target) &&
-      !$("menuBtn").contains(event.target)
-    ) {
-      $("sidebar").classList.remove("open");
-    }
-  });
-
-  // DESIGN STUDIO
-  const canvas = $("designCanvas");
-  const ctx = canvas.getContext("2d");
-
-  function drawDesign() {
-    const format = $("designFormat").value;
-
-    const dimensions =
-      format === "portrait" ? [432, 540] :
-      format === "story" ? [304, 540] :
-      [540, 540];
-
-    canvas.width = dimensions[0];
-    canvas.height = dimensions[1];
-
-    const w = canvas.width;
-    const h = canvas.height;
-    const accent = $("designColor").value;
-
-    const gradient = ctx.createLinearGradient(0, 0, w, h);
-
-    gradient.addColorStop(0, "#101b2d");
-    gradient.addColorStop(1, "#080d17");
-
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, w, h);
-
-    ctx.fillStyle = accent;
-    ctx.globalAlpha = .18;
-
-    ctx.beginPath();
-    ctx.arc(w * .85, h * .18, Math.min(w, h) * .43, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.globalAlpha = 1;
-
-    ctx.strokeStyle = accent;
-    ctx.globalAlpha = .65;
-    ctx.lineWidth = 1;
-
-    ctx.strokeRect(24, 24, w - 48, h - 48);
-
-    ctx.globalAlpha = 1;
-
-    const pad = w * .09;
-
-    ctx.fillStyle = "#a9c8ff";
-    ctx.font = `bold ${Math.max(10, w * .025)}px Arial`;
-
-    ctx.fillText(
-      ($("designBrand").value || "ZAVEN").toUpperCase().slice(0, 35),
-      pad,
-      h * .14
-    );
-
-    // TÍTULO
-    ctx.fillStyle = "#ffffff";
-    ctx.font = `900 ${Math.max(25, w * .09)}px Arial`;
-
-    const words = (
-      $("designTitle").value || "SUA IDEIA AQUI"
-    ).toUpperCase().split(/\s+/);
-
-    const maxWidth = w - pad * 2;
-    let lines = [];
-    let line = "";
-
-    words.forEach(word => {
-      const test = line ? `${line} ${word}` : word;
-
-      if (ctx.measureText(test).width > maxWidth && line) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = test;
-      }
-    });
-
-    if (line) lines.push(line);
-
-    const lineHeight = Math.max(31, w * .105);
-    const titleStart = h * .39 - ((lines.length - 1) * lineHeight) / 2;
-
-    lines.slice(0, 5).forEach((text, index) => {
-      ctx.fillText(
-        text,
-        pad,
-        titleStart + index * lineHeight,
-        maxWidth
-      );
-    });
-
-    // DESCRIÇÃO
-    ctx.fillStyle = "#aab8cc";
-    ctx.font = `${Math.max(12, w * .027)}px Arial`;
-
-    const desc = $("designDesc").value || "";
-    const descWords = desc.split(/\s+/);
-
-    let descLine = "";
-    let descLines = [];
-
-    descWords.forEach(word => {
-      const test = descLine ? `${descLine} ${word}` : word;
-
-      if (ctx.measureText(test).width > maxWidth && descLine) {
-        descLines.push(descLine);
-        descLine = word;
-      } else {
-        descLine = test;
-      }
-    });
-
-    if (descLine) descLines.push(descLine);
-
-    descLines.slice(0, 4).forEach((text, index) => {
-      ctx.fillText(
-        text,
-        pad,
-        titleStart + lines.length * lineHeight + 22 +
-        index * Math.max(17, w * .04),
-        maxWidth
-      );
-    });
-
-    // BOTÃO DE DESTAQUE
-    const badgeY = h * .79;
-
-    ctx.fillStyle = accent;
-    ctx.fillRect(
-      pad,
-      badgeY,
-      maxWidth,
-      Math.max(42, h * .09)
-    );
-
-    ctx.fillStyle = "#fff";
-    ctx.font = `bold ${Math.max(13, w * .033)}px Arial`;
-
-    ctx.fillText(
-      ($("designPrice").value || "SAIBA MAIS").toUpperCase().slice(0, 25),
-      pad + 14,
-      badgeY + Math.max(27, h * .057),
-      maxWidth - 28
-    );
-
-    ctx.fillStyle = "#71839d";
-    ctx.font = `${Math.max(9, w * .019)}px Arial`;
-
-    ctx.fillText(
-      "ZAVEN HUB  •  CRIATIVIDADE SEM LIMITES",
-      pad,
-      h - pad * .62
-    );
+  if (plan === "PRO") {
+    $("subscriptionDescription").textContent = "Seu acesso PRO está ativo.";
+    $("sidePlanText").textContent = "Plano PRO ativo";
+  } else {
+    $("subscriptionDescription").textContent = "Você está utilizando o plano gratuito.";
+    $("sidePlanText").textContent = "Plano gratuito";
   }
 
-  [
-    "designBrand",
-    "designTitle",
-    "designDesc",
-    "designPrice",
-    "designColor",
-    "designFormat"
-  ].forEach(id => {
-    $(id).addEventListener("input", drawDesign);
-  });
+  const trialText = currentPlan?.trial_ends_at
+    ? `Seu teste termina em ${new Date(currentPlan.trial_ends_at).toLocaleString("pt-BR")}.`
+    : "";
 
-  $("downloadDesign").addEventListener("click", () => {
-    drawDesign();
+  $("trialRemaining").textContent = trialText;
+}
 
-    const link = document.createElement("a");
+$("activateTrial").addEventListener("click", async () => {
+  if (!supabase) return setTrialMessage("Configure o Supabase primeiro.", true);
+  if (!currentUser) return setTrialMessage("Entre na sua conta antes de ativar.", true);
 
-    link.download = "zaven-design.png";
-    link.href = canvas.toDataURL("image/png");
-
-    link.click();
-
-    toast("Arte PNG exportada.");
-  });
-
-  drawDesign();
-
-  // CONTADOR DE TEXTO
-  function updateCounter() {
-    const value = $("counterText").value;
-
-    $("charCount").textContent = value.length;
-
-    const trimmed = value.trim();
-
-    $("wordCount").textContent =
-      trimmed ? trimmed.split(/\s+/).length : 0;
+  const email = $("trialEmail").value.trim().toLowerCase();
+  if (email !== (currentUser.email || "").toLowerCase()) {
+    return setTrialMessage("Informe o mesmo e-mail da sua conta autenticada.", true);
   }
 
-  $("counterText").addEventListener("input", updateCounter);
-
-  // FORMATADOR JSON
-  function processJson(compact) {
-    const output = $("jsonResult");
-
-    try {
-      const parsed = JSON.parse($("jsonInput").value);
-
-      output.textContent = JSON.stringify(
-        parsed,
-        null,
-        compact ? 0 : 2
-      );
-
-      output.style.color = "#91b9ff";
-
-    } catch (error) {
-      output.textContent =
-        "JSON inválido. Confira vírgulas, aspas e chaves.";
-
-      output.style.color = "#ff9a9a";
-    }
+  const { error } = await supabase.rpc("activate_my_trial");
+  if (error) {
+    setTrialMessage(error.message, true);
+    return;
   }
 
-  $("formatJson").addEventListener("click", () => {
-    processJson(false);
-  });
+  setTrialMessage("Solicitação processada. Atualizando seu plano...");
+  await loadPlan();
+  toast("Teste PRO atualizado.");
+});
 
-  $("minifyJson").addEventListener("click", () => {
-    processJson(true);
-  });
+$("logoutButton").addEventListener("click", async () => {
+  if (supabase) await supabase.auth.signOut();
+  currentUser = null;
+  currentPlan = null;
+  await updateApp();
+});
 
-  // GERADOR DE PALETAS
-  function makePalette() {
-    const holder = $("palette");
+/* NAVEGAÇÃO */
+const pageNames = {
+  home: "Visão geral",
+  design: "Design Studio",
+  tools: "Ferramentas",
+  business: "Business",
+  security: "Security Lab",
+  notes: "Bloco de notas",
+  subscription: "Meu plano"
+};
 
-    holder.innerHTML = "";
+function navigate(page) {
+  document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
+  document.querySelectorAll(".nav-item[data-page]").forEach(el => el.classList.remove("active"));
+  $("page-" + page)?.classList.add("active");
+  document.querySelector(`.nav-item[data-page="${page}"]`)?.classList.add("active");
+  $("breadcrumb").textContent = pageNames[page] || page;
+  $("sidebar").classList.remove("open");
+}
 
-    for (let i = 0; i < 5; i++) {
-      const color = "#" +
-        Math.floor(Math.random() * 16777215)
-          .toString(16)
-          .padStart(6, "0");
+document.querySelectorAll(".nav-item[data-page]").forEach(button => {
+  button.addEventListener("click", () => navigate(button.dataset.page));
+});
 
-      const swatch = document.createElement("button");
+document.querySelectorAll("[data-goto]").forEach(button => {
+  button.addEventListener("click", () => navigate(button.dataset.goto));
+});
 
-      swatch.className = "swatch";
-      swatch.style.background = color;
-      swatch.title = `Copiar ${color}`;
+$("menuButton").addEventListener("click", () => $("sidebar").classList.toggle("open"));
 
-      const label = document.createElement("span");
+/* DESIGN STUDIO */
+const canvas = $("designCanvas");
+const ctx = canvas.getContext("2d");
 
-      label.textContent = color.toUpperCase();
+function renderDesign() {
+  const [width, height] = $("designFormat").value.split(",").map(Number);
+  canvas.width = width;
+  canvas.height = height;
 
-      swatch.appendChild(label);
+  const color = $("designColor").value;
+  const gradient = ctx.createLinearGradient(0, 0, width, height);
+  gradient.addColorStop(0, "#101d35");
+  gradient.addColorStop(1, "#070c16");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, width, height);
 
-      swatch.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(color);
-          toast(`${color.toUpperCase()} copiado.`);
-        } catch {
-          toast(`Cor: ${color.toUpperCase()}`);
-        }
-      });
+  ctx.fillStyle = color;
+  ctx.fillRect(70, 70, 8, height - 140);
 
-      holder.appendChild(swatch);
-    }
+  const brand = $("designBrand").value || "ZAVEN";
+  const title = $("designTitle").value || "";
+  const description = $("designDescription").value || "";
+  const highlight = $("designHighlight").value || "";
+
+  const scale = width / 1200;
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `bold ${20 * scale}px Arial`;
+  ctx.fillText(brand.toUpperCase(), 110 * scale, 115 * scale);
+
+  ctx.fillStyle = color;
+  ctx.font = `bold ${15 * scale}px Arial`;
+  ctx.fillText(highlight.toUpperCase(), 110 * scale, 210 * scale);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `bold ${Math.min(52 * scale, height * .1)}px Arial`;
+  const words = title.split(" ");
+  let line = "";
+  let y = 290 * scale;
+  const maxWidth = width - 220 * scale;
+  for (const word of words) {
+    const test = line + word + " ";
+    if (ctx.measureText(test).width > maxWidth && line) {
+      ctx.fillText(line.trim(), 110 * scale, y);
+      line = word + " ";
+      y += 65 * scale;
+    } else line = test;
   }
+  ctx.fillText(line.trim(), 110 * scale, y);
 
-  $("newPalette").addEventListener("click", makePalette);
+  ctx.fillStyle = "#aab8ce";
+  ctx.font = `${19 * scale}px Arial`;
+  const descWords = description.split(" ");
+  line = "";
+  y += 70 * scale;
+  for (const word of descWords) {
+    const test = line + word + " ";
+    if (ctx.measureText(test).width > maxWidth && line) {
+      ctx.fillText(line.trim(), 110 * scale, y);
+      line = word + " ";
+      y += 29 * scale;
+    } else line = test;
+  }
+  ctx.fillText(line.trim(), 110 * scale, y);
 
-  makePalette();
+  ctx.fillStyle = color;
+  ctx.fillRect(width - 170 * scale, height - 85 * scale, 65 * scale, 4 * scale);
+}
 
-  // CALCULADORA
-  $("calculate").addEventListener("click", () => {
-    const aText = $("calcA").value;
-    const bText = $("calcB").value;
+$("renderDesign").addEventListener("click", renderDesign);
+$("designFormat").addEventListener("change", renderDesign);
+$("downloadDesign").addEventListener("click", () => {
+  const link = document.createElement("a");
+  link.download = "zaven-design.png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+});
 
-    if (aText === "" || bText === "") {
-      $("calcResult").textContent = "Preencha os dois números.";
-      return;
-    }
+/* CONTADOR */
+$("textCounter").addEventListener("input", () => {
+  const text = $("textCounter").value;
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  $("textStats").textContent = `${text.length} caracteres · ${words} palavras`;
+});
 
-    const a = Number(aText);
-    const b = Number(bText);
-    const op = $("calcOp").value;
-
-    if (op === "/" && b === 0) {
-      $("calcResult").textContent =
-        "Não é possível dividir por zero.";
-      return;
-    }
-
-    const result =
-      op === "+" ? a + b :
-      op === "-" ? a - b :
-      op === "*" ? a * b :
-      a / b;
-
-    $("calcResult").textContent =
-      `Resultado: ${
-        Number.isFinite(result)
-          ? result.toLocaleString("pt-BR", {
-              maximumFractionDigits: 8
-            })
-          : "inválido"
-      }`;
-  });
-
-  // ESTIMADOR DE PROJETOS
-  const money = value => {
-    return value.toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL"
-    });
-  };
-
-  $("estimateBtn").addEventListener("click", () => {
-    const hours = Number($("hours").value);
-    const rate = Number($("hourRate").value);
-    const extra = Number($("extraCost").value);
-
-    if (
-      [hours, rate, extra].some(
-        number => !Number.isFinite(number) || number < 0
-      )
-    ) {
-      toast("Use valores válidos e não negativos.");
-      return;
-    }
-
-    $("estimateTotal").textContent =
-      money(hours * rate + extra);
-  });
-
-  $("estimateBtn").click();
-
-  // BLOCO DE NOTAS
-  const NOTES_KEY = "zaven_hub_notes_v1";
-
+/* FORMATADOR JSON */
+$("formatJson").addEventListener("click", () => {
   try {
-    $("notesArea").value =
-      localStorage.getItem(NOTES_KEY) || "";
+    const parsed = JSON.parse($("jsonInput").value);
+    $("jsonOutput").textContent = JSON.stringify(parsed, null, 2);
   } catch {
-    $("saveState").textContent =
-      "Armazenamento indisponível";
+    $("jsonOutput").textContent = "JSON inválido. Confira a sintaxe.";
+  }
+});
+
+/* PALETAS */
+function generatePalette() {
+  const palette = $("palette");
+  palette.innerHTML = "";
+  for (let i = 0; i < 5; i++) {
+    const color = "#" + Math.floor(Math.random() * 16777215).toString(16).padStart(6, "0");
+    const item = document.createElement("button");
+    item.className = "palette-color";
+    item.style.background = color;
+    item.title = color;
+    item.setAttribute("aria-label", "Copiar " + color);
+    item.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(color);
+      toast("Cor copiada: " + color);
+    });
+    palette.appendChild(item);
+  }
+}
+$("generatePalette").addEventListener("click", generatePalette);
+
+/* CALCULADORA */
+$("calculate").addEventListener("click", () => {
+  const a = Number($("calcA").value);
+  const b = Number($("calcB").value);
+  const op = $("calcOp").value;
+  if ($("calcA").value === "" || $("calcB").value === "") return $("calcResult").textContent = "Preencha os dois números.";
+  if (op === "/" && b === 0) return $("calcResult").textContent = "Não é possível dividir por zero.";
+  const result = op === "+" ? a + b : op === "-" ? a - b : op === "*" ? a * b : a / b;
+  $("calcResult").textContent = "Resultado: " + result;
+});
+
+/* BUSINESS */
+$("estimateProject").addEventListener("click", () => {
+  const hours = Math.max(0, Number($("projectHours").value));
+  const rate = Math.max(0, Number($("hourRate").value));
+  $("projectEstimate").textContent = (hours * rate).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+});
+
+/* BLOCO DE NOTAS */
+const notesKey = "zaven_hub_notes_v1";
+$("notesArea").value = localStorage.getItem(notesKey) || "";
+
+$("notesArea").addEventListener("input", () => {
+  localStorage.setItem(notesKey, $("notesArea").value);
+  $("notesStatus").textContent = "Salvo localmente";
+});
+
+$("clearNotes").addEventListener("click", () => {
+  $("notesArea").value = "";
+  localStorage.removeItem(notesKey);
+  $("notesStatus").textContent = "Anotações limpas";
+});
+
+$("exportNotes").addEventListener("click", () => {
+  const blob = new Blob([$("notesArea").value], { type: "text/plain;charset=utf-8" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "zaven-anotacoes.txt";
+  link.click();
+  URL.revokeObjectURL(link.href);
+});
+
+/* INICIALIZAÇÃO */
+async function initialize() {
+  renderDesign();
+  generatePalette();
+
+  if (!supabase) {
+    setAuthMessage("Configure SUPABASE_URL e SUPABASE_ANON_KEY para habilitar login e cadastro.", true);
+    return;
   }
 
-  $("notesArea").addEventListener("input", () => {
-    try {
-      localStorage.setItem(
-        NOTES_KEY,
-        $("notesArea").value
-      );
-
-      $("saveState").textContent =
-        "Salvo neste navegador";
-
-    } catch {
-      $("saveState").textContent =
-        "Não foi possível salvar";
-    }
+  supabase.auth.onAuthStateChange((_event, session) => {
+    currentUser = session?.user || null;
+    setTimeout(() => updateApp(), 0);
   });
 
-  $("clearNotes").addEventListener("click", () => {
-    if (!confirm("Deseja apagar todas as anotações deste navegador?")) {
-      return;
-    }
+  await loadSession();
+}
 
-    $("notesArea").value = "";
-
-    try {
-      localStorage.removeItem(NOTES_KEY);
-    } catch {}
-
-    $("saveState").textContent = "Anotações limpas";
-
-    toast("Anotações apagadas.");
-  });
-
-  $("downloadNotes").addEventListener("click", () => {
-    const blob = new Blob(
-      [$("notesArea").value],
-      { type: "text/plain;charset=utf-8" }
-    );
-
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = "anotacoes-zaven.txt";
-
-    link.click();
-
-    URL.revokeObjectURL(url);
-
-    toast("Arquivo TXT exportado.");
-  });
-
-})();
+initialize();

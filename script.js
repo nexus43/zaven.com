@@ -1,7 +1,7 @@
 
 /* CONFIGURAÇÃO SUPABASE */
-const SUPABASE_URL = "COLOQUE_SUA_SUPABASE_URL";
-const SUPABASE_ANON_KEY = "COLOQUE_SUA_SUPABASE_ANON_KEY";
+const SUPABASE_URL = "https://awbpjojoybaxqtiimlst.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_05tkgNHAVFQApt0lRT3AYw_I84Nsw-d";
 
 const supabaseConfigured =
   SUPABASE_URL.startsWith("https://") &&

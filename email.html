@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b12"><title>Email Marketing | ZAVEN HUB</title>
+  <link rel="stylesheet" href="css/style.css"><script type="module" src="js/script.js"></script>
+</head>
+<body data-page="email">
+  <div id="app" class="app hidden">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="index.html"><span class="brand-mark">Z</span>ZAVEN <span>HUB</span></a><p class="nav-label">WORKSPACE</p>
+      <nav class="nav">
+        <a class="nav-item" href="index.html" data-link="home"><span>⌂</span> Início</a><a class="nav-item" href="design.html" data-link="design"><span>▧</span> Design Studio</a><a class="nav-item" href="tools.html" data-link="tools"><span>⌘</span> Ferramentas</a><a class="nav-item" href="business.html" data-link="business"><span>▤</span> Business</a><a class="nav-item" href="security.html" data-link="security"><span>◈</span> Security Lab</a><a class="nav-item" href="notes.html" data-link="notes"><span>▱</span> Notes</a><a class="nav-item" href="email.html" data-link="email"><span>✉</span> Email Marketing</a>
+      </nav><div class="sidebar-bottom"><span class="status-dot"></span> Sistema conectado</div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><button id="menuBtn" class="icon-btn" type="button">☰</button><div><span class="eyebrow">ZAVEN HUB</span><h2 id="pageCrumb">Email Marketing</h2></div><div class="account"><span id="accountEmail">Conta</span><button id="logoutBtn" class="secondary-btn" type="button">Sair</button></div></header>
+      <section class="page active">
+        <div class="page-heading"><div><p class="eyebrow">CAMPAIGN WORKSPACE</p><h1>Email Marketing</h1><p class="muted">Gerencie contatos que autorizaram receber mensagens e prepare campanhas.</p></div></div>
+        <div class="stats-grid">
+          <div class="stat-card"><span>Contatos autorizados</span><strong id="emailContactCount">0</strong></div>
+          <div class="stat-card"><span>Campanhas</span><strong id="emailCampaignCount">0</strong></div>
+          <div class="stat-card"><span>Rascunhos</span><strong id="emailDraftCount">0</strong></div>
+        </div>
+        <div class="content-grid">
+          <div class="panel">
+            <h3>Novo contato</h3>
+            <form id="emailContactForm">
+              <label for="contactName">Nome</label><input id="contactName" type="text" required maxlength="100">
+              <label for="contactEmail">Email</label><input id="contactEmail" type="email" required maxlength="254">
+              <label class="consent-label"><input id="contactConsent" type="checkbox" required> A pessoa autorizou receber emails de marketing da ZAVEN.</label>
+              <button class="primary-btn" type="submit">Adicionar contato</button>
+            </form>
+            <h3 class="section-subtitle">Contatos</h3><div id="contactList" class="saved-list"></div>
+          </div>
+          <div class="panel">
+            <h3>Criar campanha</h3>
+            <form id="campaignForm">
+              <input id="campaignId" type="hidden">
+              <label for="campaignName">Nome interno</label><input id="campaignName" type="text" required maxlength="120" placeholder="Ex.: Novidades de dezembro">
+              <label for="campaignSubject">Assunto do email</label><input id="campaignSubject" type="text" required maxlength="180" placeholder="Assunto da mensagem">
+              <label for="campaignTemplate">Modelo</label>
+              <select id="campaignTemplate"><option value="announcement">Novidade</option><option value="welcome">Boas-vindas</option><option value="update">Atualização</option></select>
+              <label for="campaignBody">Mensagem</label><textarea id="campaignBody" rows="7" required maxlength="10000" placeholder="Escreva sua campanha..."></textarea>
+              <div class="button-row"><button id="previewCampaign" class="secondary-btn" type="button">Pré-visualizar</button><button id="saveCampaign" class="primary-btn" type="submit">Salvar rascunho</button></div>
+            </form>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Pré-visualização da campanha</h3>
+          <div class="email-preview"><p id="previewSubject" class="muted">Assunto da mensagem</p><h2 id="previewTitle">Sua campanha aparecerá aqui</h2><p id="previewBody">Escreva uma mensagem e clique em pré-visualizar.</p></div>
+        </div>
+        <div class="panel">
+          <div class="panel-heading"><h3>Campanhas salvas</h3><button id="refreshCampaigns" class="secondary-btn" type="button">Atualizar</button></div>
+          <div id="campaignList" class="saved-list"></div>
+        </div>
+        <p class="muted small">Esta versão salva campanhas, mas não envia emails. Use somente contatos com consentimento e ofereça uma forma de cancelar a inscrição quando o envio real for integrado.</p>
+      </section>
+    </main>
+  </div><div id="toast" class="toast" role="status"></div>
+</body>
+</html>

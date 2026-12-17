@@ -52,6 +52,18 @@ button {
   z-index: 5
 }
 
+.app-shell{
+  background: linear-gradient(to right, rgb(46, 0, 58), rgb(77, 1, 201));
+  height: 700px;
+  border-radius: 15px;
+}
+
+.sidebar-bottom{
+  background: linear-gradient(to right, rgb(46, 0, 58), rgb(77, 1, 201));
+  height: 100px;
+  border-radius: 8px;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -107,7 +119,7 @@ button {
 .nav-item {
   border: 1px solid transparent;
   background: transparent;
-  color: #9ba8bb;
+  color: #dbdcdd;
   text-align: left;
   padding: 12px 13px;
   border-radius: 9px;

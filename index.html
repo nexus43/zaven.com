@@ -186,7 +186,7 @@
             <p class="result" id="calcResult">Resultado: —</p>
           </article>
 
-          <!-- NOVA FERRAMENTA: GERADOR DE NICKS -->
+          <!-- GERADOR DE NICKS -->
           <article class="panel tool-card">
             <div class="tool-title">
               <span class="module-icon violet">@</span>
@@ -202,31 +202,37 @@
             </div>
           </article>
 
-          <!-- NOVA FERRAMENTA: GERADOR DE SENHAS -->
+          <!-- GERADOR DE SENHAS -->
           <article class="panel tool-card">
             <div class="tool-title">
               <span class="module-icon green">⌑</span>
               <div><h3>Gerador de senha</h3><small>SENHAS ALEATÓRIAS FORTES</small></div>
             </div>
+
             <label class="tool-option-label" for="passwordLength">
               Comprimento da senha
               <span id="passwordLengthValue">20 caracteres</span>
             </label>
+
             <input id="passwordLength" class="range-input" type="range" min="8" max="64" value="20">
+
             <div class="password-options">
               <label><input id="passwordUpper" type="checkbox" checked> Maiúsculas</label>
               <label><input id="passwordLower" type="checkbox" checked> Minúsculas</label>
               <label><input id="passwordNumbers" type="checkbox" checked> Números</label>
               <label><input id="passwordSymbols" type="checkbox" checked> Símbolos</label>
             </div>
+
             <div class="generated-output password-output">
               <input id="passwordResult" type="password" value="" readonly autocomplete="off" aria-label="Senha gerada">
               <button class="visibility-btn" id="togglePasswordVisibility" type="button" aria-label="Mostrar senha">◉</button>
             </div>
+
             <div class="button-row">
               <button class="primary-btn" id="generatePassword" type="button">Gerar senha</button>
               <button class="secondary-btn" id="copyPassword" type="button">Copiar</button>
             </div>
+
             <p class="hint">A senha é gerada neste navegador. Ela não é enviada nem salva no Supabase.</p>
           </article>
         </div>

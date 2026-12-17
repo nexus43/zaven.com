@@ -182,6 +182,7 @@ function setAuthMessage(message, isError = false) {
 }
 
 function setAuthMode(mode) {
+   $("authSwitchText")?.classList.remove("hidden");
   authMode = mode;
   recoveryMode = false;
 

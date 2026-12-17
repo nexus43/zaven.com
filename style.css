@@ -28,6 +28,7 @@ body {
   color: var(--text);
   font: 15px 'DM Sans', Inter, Arial, sans-serif;
   min-height: 100vh;
+  background: linear-gradient(to right, rgb(128, 0, 128), rgb(0, 0, 121));
 }
 
 a {

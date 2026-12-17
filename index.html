@@ -4,159 +4,264 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080b12">
+  <meta name="description" content="ZAVEN HUB — ferramentas digitais em um só lugar.">
   <title>ZAVEN HUB</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <div id="authScreen" class="auth-screen">
-    <div class="auth-card">
-      <div class="logo"><span>Z</span> ZAVEN</div>
-      <p class="muted">Seu espaço de criação e produtividade.</p>
-      <div class="auth-tabs">
-        <button class="active" id="loginTab">Entrar</button>
-        <button id="registerTab">Criar conta</button>
-      </div>
-      <form id="authForm">
-        <label for="email">Seu e-mail</label>
-        <input id="email" type="email" placeholder="voce@email.com" required>
-        <div id="passwordArea">
-          <label for="password">Senha</label>
-          <input id="password" type="password" placeholder="Sua senha" minlength="6">
-        </div>
-        <button class="primary full" id="authSubmit" type="submit">Entrar</button>
-      </form>
-      <button id="magicLink" class="text-button">Receber link de acesso por e-mail</button>
-      <p id="authMessage" class="message"></p>
-      <p class="tiny">Ao criar sua conta, você poderá ativar seu teste PRO gratuito de 3 dias.</p>
-    </div>
-  </div>
-
-  <div id="app" class="app hidden">
+  <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-      <div class="brand"><span class="brand-icon">Z</span><span>ZAVEN</span><small>HUB</small></div>
-      <div class="side-label">WORKSPACE</div>
-      <nav>
-        <button class="nav-item active" data-page="home">▦ <span>Visão geral</span></button>
-        <button class="nav-item" data-page="design">◈ <span>Design Studio</span></button>
-        <button class="nav-item" data-page="tools">⌘ <span>Ferramentas</span></button>
-        <button class="nav-item" data-page="business">▤ <span>Business</span></button>
-        <button class="nav-item" data-page="security">◇ <span>Security Lab</span></button>
-        <button class="nav-item" data-page="notes">▧ <span>Bloco de notas</span></button>
+      <a class="brand" href="#" data-page="inicio" aria-label="ZAVEN HUB início">
+        <span class="brand-mark">Z</span>
+        <span class="brand-name">ZAVEN<span>HUB</span></span>
+      </a>
+      <div class="side-label">ESPAÇO DE TRABALHO</div>
+      <nav class="nav">
+        <button class="nav-item active" data-page="inicio"><span>⌂</span> Visão geral</button>
+        <button class="nav-item" data-page="design"><span>▧</span> Design Studio</button>
+        <button class="nav-item" data-page="tools"><span>⌘</span> Ferramentas</button>
+        <button class="nav-item" data-page="business"><span>▤</span> Business</button>
+        <button class="nav-item" data-page="security"><span>◇</span> Security Lab</button>
+        <button class="nav-item" data-page="notes"><span>▧</span> Bloco de notas</button>
       </nav>
-      <div class="side-bottom">
-        <div class="plan-mini"><span id="sidePlan">FREE</span><p id="sidePlanText">Plano atual</p></div>
-        <button class="nav-item" data-page="subscription">✦ <span>Meu plano</span></button>
-        <button class="nav-item" id="logoutButton">↪ <span>Sair da conta</span></button>
+      <div class="sidebar-bottom">
+        <div class="local-status"><i></i><span>Aplicativo ativo</span></div>
+        <p>Versão 1.0 · ZAVEN HUB</p>
       </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
-        <button id="menuButton" class="menu-button">☰</button>
-        <div><span class="muted">ZAVEN HUB /</span> <strong id="breadcrumb">Visão geral</strong></div>
-        <div class="user-area">
-          <span id="planBadge" class="badge">FREE</span>
-          <span id="userEmail"></span>
+        <button class="menu-btn" id="menuBtn" aria-label="Abrir menu">☰</button>
+        <div class="crumb">
+          <span>ZAVEN</span><b>/</b>
+          <strong id="pageCrumb">Visão geral</strong>
+        </div>
+        <div class="top-actions">
+          <span class="local-pill" id="accountStatus"><i></i> Conectando</span>
+          <span class="account-email" id="accountEmail"></span>
+          <button class="secondary-btn" id="logoutBtn" type="button">Sair</button>
         </div>
       </header>
 
-      <div class="content">
-        <section class="page active" id="page-home">
-          <div class="welcome">
-            <div><span class="eyebrow">SEU WORKSPACE</span><h1>Bem-vindo ao ZAVEN HUB.</h1><p>Suas ferramentas, projetos e recursos em um só lugar.</p></div>
-            <button class="primary" data-goto="subscription">Conhecer o PRO ↗</button>
+      <section class="page active" id="page-inicio">
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="eyebrow"><span></span> SUA CENTRAL DIGITAL</div>
+            <h1>Bem-vindo ao <em>ZAVEN HUB.</em></h1>
+            <p>Um espaço para criar, organizar e trabalhar com ferramentas digitais. Tudo em uma interface.</p>
+            <button class="primary-btn" data-go="tools">Explorar ferramentas <b>↗</b></button>
           </div>
-          <div class="stats">
-            <article class="stat-card"><span>PLANO ATUAL</span><h2 id="homePlan">FREE</h2><p>Seu acesso atual</p></article>
-            <article class="stat-card"><span>FERRAMENTAS</span><h2>04</h2><p>Ferramentas disponíveis</p></article>
-            <article class="stat-card"><span>SEGURANÇA</span><h2>Ativa</h2><p>Boas práticas digitais</p></article>
+          <div class="hero-art">
+            <div class="orbit orbit-one"></div>
+            <div class="orbit orbit-two"></div>
+            <div class="hero-z">Z</div>
+            <div class="art-tag">ZAVEN / 001</div>
           </div>
-          <h2 class="section-title">Seus módulos</h2>
-          <div class="module-grid">
-            <article class="module-card" data-goto="design"><span>01 / DESIGN</span><h3>Design Studio</h3><p>Crie artes e materiais visuais.</p><b>Acessar →</b></article>
-            <article class="module-card" data-goto="tools"><span>02 / TOOLS</span><h3>Ferramentas</h3><p>Utilitários para o dia a dia.</p><b>Acessar →</b></article>
-            <article class="module-card" data-goto="business"><span>03 / BUSINESS</span><h3>Business</h3><p>Organize projetos e tarefas.</p><b>Acessar →</b></article>
-            <article class="module-card" data-goto="security"><span>04 / SECURITY</span><h3>Security Lab</h3><p>Aprenda sobre segurança digital.</p><b>Acessar →</b></article>
-          </div>
-        </section>
+        </div>
 
-        <section class="page" id="page-design">
-          <span class="eyebrow">01 / DESIGN</span><h1>Design Studio</h1><p class="muted">Crie uma arte personalizada e exporte em PNG.</p>
-          <div class="two-col">
-            <div class="panel">
-              <label>Nome da marca</label><input id="designBrand" value="ZAVEN">
-              <label>Título</label><input id="designTitle" value="Seu próximo projeto começa aqui">
-              <label>Descrição</label><textarea id="designDescription">Crie, desenvolva e transforme suas ideias.</textarea>
-              <label>Texto de destaque</label><input id="designHighlight" value="ZAVEN HUB">
-              <label>Cor principal</label><input id="designColor" type="color" value="#3979ff">
-              <label>Formato</label><select id="designFormat"><option value="1200,630">Paisagem</option><option value="1080,1080">Quadrado</option><option value="1080,1920">Vertical</option></select>
-              <button class="primary full" id="renderDesign">Atualizar arte</button>
-              <button class="secondary full" id="downloadDesign">Baixar PNG</button>
+        <div class="section-head">
+          <div><div class="eyebrow">PAINEL PRINCIPAL</div><h2>Seu espaço de trabalho</h2></div>
+          <span class="muted">Escolha uma área para começar</span>
+        </div>
+
+        <div class="module-grid">
+          <button class="module-card" data-go="design">
+            <span class="module-icon blue">▧</span><span class="card-arrow">↗</span>
+            <h3>Design Studio</h3><p>Crie artes promocionais e exporte em PNG.</p><small>CRIAÇÃO VISUAL</small>
+          </button>
+          <button class="module-card" data-go="tools">
+            <span class="module-icon violet">⌘</span><span class="card-arrow">↗</span>
+            <h3>Ferramentas</h3><p>Utilitários para texto, JSON, cores e cálculos.</p><small>PRODUTIVIDADE</small>
+          </button>
+          <button class="module-card" data-go="business">
+            <span class="module-icon green">▤</span><span class="card-arrow">↗</span>
+            <h3>Business</h3><p>Faça cálculos simples para organizar projetos.</p><small>ORGANIZAÇÃO</small>
+          </button>
+          <button class="module-card" data-go="security">
+            <span class="module-icon orange">◇</span><span class="card-arrow">↗</span>
+            <h3>Security Lab</h3><p>Aprenda boas práticas de segurança digital.</p><small>APRENDIZADO</small>
+          </button>
+          <button class="module-card" data-go="notes">
+            <span class="module-icon cyan">▤</span><span class="card-arrow">↗</span>
+            <h3>Bloco de notas</h3><p>Guarde anotações neste navegador.</p><small>ANOTAÇÕES LOCAIS</small>
+          </button>
+        </div>
+
+        <div class="notice">
+          <span>i</span>
+          <p><b>Sobre seus dados:</b> este projeto salva algumas informações apenas neste navegador. Não use para guardar senhas, documentos, dados de clientes ou informações confidenciais.</p>
+        </div>
+      </section>
+
+      <section class="page" id="page-design">
+        <div class="page-heading">
+          <div class="eyebrow">ZAVEN CREATIVE</div>
+          <h1>Design <em>Studio</em></h1>
+          <p>Monte uma arte simples e exporte como imagem PNG.</p>
+        </div>
+        <div class="design-layout">
+          <div class="panel editor-panel">
+            <h3>Conteúdo da arte</h3>
+            <label>Nome da marca<input id="designBrand" value="ZAVEN STUDIO" maxlength="35"></label>
+            <label>Título principal<input id="designTitle" value="IDEIAS QUE VIRAM RESULTADOS" maxlength="55"></label>
+            <label>Descrição<textarea id="designDesc" rows="3" maxlength="130">Apresente seu projeto com uma comunicação visual moderna.</textarea></label>
+            <label>Texto de destaque<input id="designPrice" value="CONHEÇA AGORA" maxlength="25"></label>
+            <label>Cor principal<input id="designColor" type="color" value="#3478f6"></label>
+            <label>Formato<select id="designFormat">
+              <option value="square">Quadrado · 1080 × 1080</option>
+              <option value="portrait">Retrato · 1080 × 1350</option>
+              <option value="story">Story · 1080 × 1920</option>
+            </select></label>
+            <button class="primary-btn full" id="downloadDesign">Baixar arte PNG ↓</button>
+          </div>
+          <div class="panel preview-panel">
+            <div class="preview-top"><b>PRÉ-VISUALIZAÇÃO</b><span>AO VIVO</span></div>
+            <canvas id="designCanvas" width="540" height="540"></canvas>
+            <p class="hint">A imagem é gerada no seu navegador. Nenhum arquivo é enviado.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-tools">
+        <div class="page-heading">
+          <div class="eyebrow">ZAVEN UTILITIES</div>
+          <h1>Ferramentas</h1>
+          <p>Pequenos utilitários para tarefas do dia a dia.</p>
+        </div>
+        <div class="tool-grid">
+          <article class="panel tool-card">
+            <div class="tool-title"><span class="module-icon blue">T</span><div><h3>Contador de texto</h3><small>PALAVRAS E CARACTERES</small></div></div>
+            <textarea id="counterText" rows="5" placeholder="Digite ou cole seu texto aqui..."></textarea>
+            <div class="stats"><span><b id="charCount">0</b> caracteres</span><span><b id="wordCount">0</b> palavras</span></div>
+          </article>
+          <article class="panel tool-card">
+            <div class="tool-title"><span class="module-icon violet">{ }</span><div><h3>Formatador JSON</h3><small>VALIDAR E ORGANIZAR</small></div></div>
+            <textarea id="jsonInput" rows="5" placeholder='{"projeto":"ZAVEN","ativo":true}'></textarea>
+            <div class="button-row"><button class="secondary-btn" id="formatJson">Formatar JSON</button><button class="secondary-btn" id="minifyJson">Compactar</button></div>
+            <p class="result" id="jsonResult">O resultado aparecerá aqui.</p>
+          </article>
+          <article class="panel tool-card">
+            <div class="tool-title"><span class="module-icon green">#</span><div><h3>Gerador de cores</h3><small>PALETA ALEATÓRIA</small></div></div>
+            <div class="palette" id="palette"></div>
+            <button class="secondary-btn" id="newPalette">Gerar nova paleta</button>
+          </article>
+          <article class="panel tool-card">
+            <div class="tool-title"><span class="module-icon cyan">∑</span><div><h3>Calculadora</h3><small>OPERAÇÕES BÁSICAS</small></div></div>
+            <input id="calcA" type="number" placeholder="Primeiro número">
+            <select id="calcOp">
+              <option value="+">Somar (+)</option><option value="-">Subtrair (−)</option>
+              <option value="*">Multiplicar (×)</option><option value="/">Dividir (÷)</option>
+            </select>
+            <input id="calcB" type="number" placeholder="Segundo número">
+            <button class="secondary-btn" id="calculate">Calcular</button>
+            <p class="result" id="calcResult">Resultado: —</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="page" id="page-business">
+        <div class="page-heading">
+          <div class="eyebrow">ZAVEN WORKSPACE</div>
+          <h1>Business <em>tools</em></h1>
+          <p>Faça estimativas simples para planejar seus projetos.</p>
+        </div>
+        <div class="business-grid">
+          <article class="panel">
+            <div class="tool-title"><span class="module-icon green">R$</span><div><h3>Estimador de projeto</h3><small>SIMULAÇÃO DE VALORES</small></div></div>
+            <label>Horas estimadas<input id="hours" type="number" min="0" step="0.5" value="5"></label>
+            <label>Valor por hora (R$)<input id="hourRate" type="number" min="0" step="0.01" value="25"></label>
+            <label>Custos adicionais (R$)<input id="extraCost" type="number" min="0" step="0.01" value="0"></label>
+            <button class="primary-btn full" id="estimateBtn">Calcular estimativa</button>
+            <div class="estimate"><small>VALOR ESTIMADO</small><strong id="estimateTotal">R$ 125,00</strong><span>Simulação, não é orçamento profissional.</span></div>
+          </article>
+          <article class="panel">
+            <div class="tool-title"><span class="module-icon blue">✓</span><div><h3>Checklist de projeto</h3><small>ORGANIZE AS ETAPAS</small></div></div>
+            <div class="checklist" id="checklist">
+              <label><input type="checkbox"> Definir objetivo do projeto</label>
+              <label><input type="checkbox"> Planejar as páginas e funções</label>
+              <label><input type="checkbox"> Criar o visual</label>
+              <label><input type="checkbox"> Testar em celular e computador</label>
+              <label><input type="checkbox"> Revisar antes de publicar</label>
             </div>
-            <div class="preview-wrap"><canvas id="designCanvas" width="1200" height="630"></canvas></div>
-          </div>
-        </section>
+            <p class="hint">O checklist fica disponível enquanto esta página estiver aberta.</p>
+          </article>
+        </div>
+      </section>
 
-        <section class="page" id="page-tools">
-          <span class="eyebrow">02 / UTILITÁRIOS</span><h1>Ferramentas</h1>
-          <div class="tool-grid">
-            <div class="panel"><h3>Contador de texto</h3><textarea id="textCounter" placeholder="Digite seu texto..."></textarea><p id="textStats">0 caracteres · 0 palavras</p></div>
-            <div class="panel"><h3>Formatador JSON</h3><textarea id="jsonInput" placeholder='{"nome":"ZAVEN"}'></textarea><button class="primary" id="formatJson">Formatar JSON</button><pre id="jsonOutput"></pre></div>
-            <div class="panel"><h3>Gerador de paletas</h3><div id="palette" class="palette"></div><button class="primary" id="generatePalette">Gerar paleta</button></div>
-            <div class="panel"><h3>Calculadora</h3><input id="calcA" type="number" placeholder="Primeiro número"><select id="calcOp"><option value="+">Somar (+)</option><option value="-">Subtrair (-)</option><option value="*">Multiplicar (×)</option><option value="/">Dividir (÷)</option></select><input id="calcB" type="number" placeholder="Segundo número"><button class="primary" id="calculate">Calcular</button><p id="calcResult">Resultado: —</p></div>
+      <section class="page" id="page-security">
+        <div class="page-heading">
+          <div class="eyebrow">ZAVEN LEARNING</div>
+          <h1>Security <em>Lab</em></h1>
+          <p>Aprenda fundamentos para proteger suas próprias contas e projetos.</p>
+        </div>
+        <div class="security-banner">
+          <div>
+            <div class="eyebrow">SEGURANÇA COMEÇA NO BÁSICO</div>
+            <h2>Proteção digital é um hábito.</h2>
+            <p>Use este espaço como guia educativo. As atividades são para proteger contas e sistemas que pertencem a você ou para os quais você tem autorização.</p>
           </div>
-        </section>
+          <div class="shield">◇</div>
+        </div>
+        <div class="lesson-grid">
+          <article class="panel lesson"><span class="lesson-number">01 / CONTAS</span><h3>Senhas fortes</h3><p>Use senhas longas e únicas. Um gerenciador de senhas confiável ajuda a não repetir a mesma senha.</p></article>
+          <article class="panel lesson"><span class="lesson-number">02 / ACESSO</span><h3>Autenticação em duas etapas</h3><p>Ative a verificação em duas etapas sempre que o serviço oferecer essa opção.</p></article>
+          <article class="panel lesson"><span class="lesson-number">03 / NAVEGAÇÃO</span><h3>Links suspeitos</h3><p>Confira o endereço do site antes de entrar. Não abra anexos inesperados nem informe códigos recebidos.</p></article>
+          <article class="panel lesson"><span class="lesson-number">04 / PRIVACIDADE</span><h3>Dados pessoais</h3><p>Compartilhe o mínimo necessário. Nunca publique documentos, endereços, senhas ou dados privados de outras pessoas.</p></article>
+        </div>
+        <div class="notice"><span>!</span><p><b>Laboratório educativo:</b> esta versão não faz varreduras, testes de invasão ou verificações em sites de terceiros. Pratique apenas em ambientes próprios e autorizados.</p></div>
+      </section>
 
-        <section class="page" id="page-business">
-          <span class="eyebrow">03 / BUSINESS</span><h1>Business</h1>
-          <div class="two-col">
-            <div class="panel"><h3>Estimador de projeto</h3><label>Horas estimadas</label><input id="projectHours" type="number" min="0" value="10"><label>Valor por hora (R$)</label><input id="hourRate" type="number" min="0" value="30"><button class="primary" id="estimateProject">Calcular estimativa</button><h2 id="projectEstimate">R$ 300,00</h2></div>
-            <div class="panel"><h3>Checklist de projeto</h3><div id="projectChecklist"><label class="check"><input type="checkbox"> Definir objetivo</label><label class="check"><input type="checkbox"> Planejar etapas</label><label class="check"><input type="checkbox"> Desenvolver projeto</label><label class="check"><input type="checkbox"> Testar funcionalidades</label><label class="check"><input type="checkbox"> Revisar e publicar</label></div></div>
+      <section class="page" id="page-notes">
+        <div class="page-heading">
+          <div class="eyebrow">ZAVEN PERSONAL</div>
+          <h1>Bloco de <em>notas</em></h1>
+          <p>Anotações simples salvas neste navegador.</p>
+        </div>
+        <div class="panel notes-panel">
+          <div class="notes-head">
+            <div><h3>Minhas anotações</h3><p class="hint">Salvas localmente neste dispositivo.</p></div>
+            <span class="save-state" id="saveState">Pronto</span>
           </div>
-        </section>
+          <textarea id="notesArea" rows="16" placeholder="Escreva suas ideias, tarefas ou lembretes..."></textarea>
+          <div class="button-row">
+            <button class="secondary-btn" id="clearNotes">Limpar anotações</button>
+            <button class="primary-btn" id="downloadNotes">Exportar TXT ↓</button>
+          </div>
+        </div>
+      </section>
 
-        <section class="page" id="page-security">
-          <span class="eyebrow">04 / EDUCAÇÃO DIGITAL</span><h1>Security Lab</h1>
-          <p class="muted">Aprenda conceitos de segurança e proteção de dados.</p>
-          <div class="security-grid">
-            <article class="panel"><h3>Senhas fortes</h3><p>Use senhas longas, únicas e difíceis de adivinhar. Um gerenciador confiável pode ajudar.</p></article>
-            <article class="panel"><h3>Autenticação em duas etapas</h3><p>Ative a verificação em duas etapas sempre que possível.</p></article>
-            <article class="panel"><h3>Links suspeitos</h3><p>Confira o domínio antes de clicar. Desconfie de mensagens que exigem pressa.</p></article>
-            <article class="panel"><h3>Privacidade</h3><p>Compartilhe apenas os dados necessários e revise as permissões dos aplicativos.</p></article>
-          </div>
-        </section>
-
-        <section class="page" id="page-notes">
-          <span class="eyebrow">05 / ORGANIZAÇÃO</span><h1>Bloco de notas</h1>
-          <div class="panel"><textarea id="notesArea" class="notes-area" placeholder="Escreva suas anotações..."></textarea><div class="button-row"><span id="notesStatus" class="muted">Salvo localmente</span><button class="secondary" id="clearNotes">Limpar</button><button class="primary" id="exportNotes">Exportar TXT</button></div></div>
-        </section>
-
-        <section class="page" id="page-subscription">
-          <span class="eyebrow">ZAVEN MEMBERSHIP</span><h1>Meu plano</h1>
-          <div class="plan-card">
-            <span class="eyebrow">SEU PLANO ATUAL</span><h2 id="subscriptionPlan">FREE</h2>
-            <p id="subscriptionDescription">Você está utilizando o plano gratuito.</p>
-            <p id="trialRemaining"></p>
-          </div>
-          <div class="pro-card">
-            <span class="eyebrow">ZAVEN MEMBERSHIP</span><h2>Conheça o ZAVEN PRO.</h2>
-            <p>Experimente os recursos PRO durante 3 dias gratuitamente.</p>
-            <ul><li>Teste gratuito de 3 dias</li><li>Ativação por e-mail</li><li>Sem cartão durante o teste</li><li>Controle de plano na sua conta</li></ul>
-            <label for="trialEmail">Confirme seu e-mail</label>
-            <input type="email" id="trialEmail" placeholder="voce@email.com">
-            <button class="primary" id="activateTrial">Ativar teste grátis de 3 dias</button>
-            <p id="trialMessage" class="message"></p>
-            <div class="divider-line"></div>
-            <p class="muted">Após o período de teste, sua conta retorna ao FREE. A contratação paga só será disponibilizada quando houver um sistema de pagamento real integrado.</p>
-          </div>
-        </section>
-      </div>
+      <footer class="footer">
+        <span>© 2026 ZAVEN HUB</span>
+        <span>FEITO PARA CRIAR • APRENDER • ORGANIZAR</span>
+      </footer>
     </main>
   </div>
-  <div id="toast" class="toast"></div>
-  <script src="script.js"></script>
+
+  <section class="auth-screen" id="authScreen" aria-label="Acesso ao ZAVEN HUB">
+    <div class="auth-card">
+      <a class="brand auth-brand" href="#" aria-label="ZAVEN HUB">
+        <span class="brand-mark">Z</span><span class="brand-name">ZAVEN<span>HUB</span></span>
+      </a>
+      <div class="eyebrow">SUA CENTRAL DIGITAL</div>
+      <h1 id="authTitle">Entre na sua conta</h1>
+      <p class="auth-description" id="authDescription">Acesse seu espaço de trabalho ZAVEN.</p>
+      <form id="authForm" novalidate>
+        <label id="nameField" class="auth-field hidden">Nome<input id="authName" type="text" autocomplete="name" maxlength="80" placeholder="Seu nome"></label>
+        <label class="auth-field">E-mail<input id="authEmail" type="email" autocomplete="email" required maxlength="254" placeholder="voce@exemplo.com"></label>
+        <label class="auth-field">Senha<input id="authPassword" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="Mínimo de 8 caracteres"></label>
+        <button class="primary-btn full" id="authSubmit" type="submit">Entrar</button>
+      </form>
+      <button class="auth-switch" id="forgotPassword" type="button">Esqueci minha senha</button>
+      <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
+      <div class="auth-divider"></div>
+      <p class="auth-bottom" id="authSwitchText">Ainda não tem conta? <button id="switchAuth" type="button">Criar conta</button></p>
+      <p class="auth-legal">Autenticação protegida pelo Supabase. Nunca compartilhe sua senha ou códigos de confirmação.</p>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="script.js"></script>
 </body>
 </html>

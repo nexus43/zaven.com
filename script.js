@@ -1,366 +1,818 @@
 
-/* CONFIGURAÇÃO SUPABASE */
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+/* =========================================
+   CONFIGURAÇÃO SUPABASE
+   ========================================= */
+
 const SUPABASE_URL = "https://awbpjojoybaxqtiimlst.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_05tkgNHAVFQApt0lRT3AYw_I84Nsw-d";
 
-const supabaseConfigured =
-  SUPABASE_URL.startsWith("https://") &&
-  SUPABASE_ANON_KEY.length > 30 &&
-  !SUPABASE_URL.includes("COLOQUE_");
+const $ = (id) => document.getElementById(id);
 
-const supabase = supabaseConfigured
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  : null;
-
-let currentUser = null;
-let currentPlan = null;
-let authMode = "login";
-
-const $ = id => document.getElementById(id);
-
-function toast(message) {
+const toast = (message) => {
   const el = $("toast");
+  if (!el) return;
+
   el.textContent = message;
   el.classList.add("show");
-  setTimeout(() => el.classList.remove("show"), 2800);
-}
+
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => {
+    el.classList.remove("show");
+  }, 2600);
+};
+
+const configReady =
+  SUPABASE_URL.startsWith("https://") &&
+  !SUPABASE_URL.includes("COLE_AQUI") &&
+  SUPABASE_ANON_KEY.length > 20 &&
+  !SUPABASE_ANON_KEY.includes("COLE_AQUI");
+
+const supabase = configReady
+  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    })
+  : null;
+
+/* =========================================
+   AUTENTICAÇÃO
+   ========================================= */
+
+let authMode = "login";
+let currentUser = null;
 
 function setAuthMessage(message, isError = false) {
-  $("authMessage").textContent = message;
-  $("authMessage").style.color = isError ? "#ff8d8d" : "#42c99a";
+  const el = $("authMessage");
+  el.textContent = message;
+  el.classList.toggle("error", isError);
 }
 
-function setTrialMessage(message, isError = false) {
-  $("trialMessage").textContent = message;
-  $("trialMessage").style.color = isError ? "#ff8d8d" : "#42c99a";
-}
-
-/* AUTENTICAÇÃO */
 function setAuthMode(mode) {
   authMode = mode;
-  $("loginTab").classList.toggle("active", mode === "login");
-  $("registerTab").classList.toggle("active", mode === "register");
-  $("passwordArea").classList.toggle("hidden", mode === "magic");
-  $("authSubmit").textContent = mode === "login" ? "Entrar" : "Criar conta";
-  $("authMessage").textContent = "";
+
+  const signup = mode === "signup";
+
+  $("authTitle").textContent = signup
+    ? "Crie sua conta"
+    : "Entre na sua conta";
+
+  $("authDescription").textContent = signup
+    ? "Cadastre seu e-mail para começar a usar o ZAVEN HUB."
+    : "Acesse seu espaço de trabalho ZAVEN.";
+
+  $("nameField").classList.toggle("hidden", !signup);
+
+  $("authPassword").autocomplete = signup
+    ? "new-password"
+    : "current-password";
+
+  $("authSubmit").textContent = signup
+    ? "Criar conta"
+    : "Entrar";
+
+  $("forgotPassword").classList.toggle("hidden", signup);
+
+  $("authSwitchText").firstChild.textContent = signup
+    ? "Já tem uma conta? "
+    : "Ainda não tem conta? ";
+
+  $("switchAuth").textContent = signup
+    ? "Entrar"
+    : "Criar conta";
+
+  setAuthMessage("");
 }
 
-$("loginTab").addEventListener("click", () => setAuthMode("login"));
-$("registerTab").addEventListener("click", () => setAuthMode("register"));
-$("magicLink").addEventListener("click", async () => {
-  const email = $("email").value.trim();
-  if (!supabase) return setAuthMessage("Configure o Supabase primeiro.", true);
-  if (!email) return setAuthMessage("Informe seu e-mail.", true);
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: location.origin + location.pathname }
-  });
-  setAuthMessage(error ? error.message : "Confira seu e-mail para acessar sua conta.", !!error);
+function showAuthenticated(user) {
+  currentUser = user;
+
+  document.body.classList.add("authenticated");
+
+  $("accountEmail").textContent = user.email || "Conta ZAVEN";
+  $("accountStatus").innerHTML = "<i></i> Conta conectada";
+}
+
+function showUnauthenticated() {
+  currentUser = null;
+
+  document.body.classList.remove("authenticated");
+
+  $("accountStatus").innerHTML = "<i></i> Desconectado";
+}
+
+/* Alternar entre login e cadastro */
+
+$("switchAuth").addEventListener("click", () => {
+  setAuthMode(authMode === "login" ? "signup" : "login");
 });
 
-$("authForm").addEventListener("submit", async event => {
+/* Cadastro e login */
+
+$("authForm").addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!supabase) return setAuthMessage("Configure a URL e a chave pública do Supabase no script.js.", true);
 
-  const email = $("email").value.trim();
-  const password = $("password").value;
-
-  if (authMode === "register") {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { emailRedirectTo: location.origin + location.pathname }
-    });
-    setAuthMessage(error ? error.message : "Cadastro enviado! Confirme seu e-mail para entrar.", !!error);
-  } else {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setAuthMessage(error ? error.message : "Login realizado!");
-    if (!error) await loadSession();
-  }
-});
-
-async function loadSession() {
-  if (!supabase) return;
-  const { data, error } = await supabase.auth.getSession();
-  if (error) console.error(error);
-  currentUser = data.session?.user || null;
-  await updateApp();
-}
-
-async function updateApp() {
-  $("authScreen").classList.toggle("hidden", !!currentUser);
-  $("app").classList.toggle("hidden", !currentUser);
-
-  if (!currentUser) return;
-
-  $("userEmail").textContent = currentUser.email || "";
-  $("trialEmail").value = currentUser.email || "";
-
-  await loadPlan();
-}
-
-async function loadPlan() {
-  if (!currentUser || !supabase) return;
-
-  const { data, error } = await supabase.rpc("get_my_plan");
-
-  if (error) {
-    console.error("Erro ao consultar plano:", error);
-    currentPlan = { plan: "FREE", status: "free", trial_ends_at: null };
-  } else {
-    currentPlan = data;
-  }
-
-  const plan = currentPlan?.plan || "FREE";
-  $("planBadge").textContent = plan;
-  $("sidePlan").textContent = plan;
-  $("homePlan").textContent = plan;
-  $("subscriptionPlan").textContent = plan;
-
-  if (plan === "PRO") {
-    $("subscriptionDescription").textContent = "Seu acesso PRO está ativo.";
-    $("sidePlanText").textContent = "Plano PRO ativo";
-  } else {
-    $("subscriptionDescription").textContent = "Você está utilizando o plano gratuito.";
-    $("sidePlanText").textContent = "Plano gratuito";
-  }
-
-  const trialText = currentPlan?.trial_ends_at
-    ? `Seu teste termina em ${new Date(currentPlan.trial_ends_at).toLocaleString("pt-BR")}.`
-    : "";
-
-  $("trialRemaining").textContent = trialText;
-}
-
-$("activateTrial").addEventListener("click", async () => {
-  if (!supabase) return setTrialMessage("Configure o Supabase primeiro.", true);
-  if (!currentUser) return setTrialMessage("Entre na sua conta antes de ativar.", true);
-
-  const email = $("trialEmail").value.trim().toLowerCase();
-  if (email !== (currentUser.email || "").toLowerCase()) {
-    return setTrialMessage("Informe o mesmo e-mail da sua conta autenticada.", true);
-  }
-
-  const { error } = await supabase.rpc("activate_my_trial");
-  if (error) {
-    setTrialMessage(error.message, true);
+  if (!supabase) {
+    setAuthMessage(
+      "Configure a URL e a chave anon/public do Supabase no início do script.js.",
+      true
+    );
     return;
   }
 
-  setTrialMessage("Solicitação processada. Atualizando seu plano...");
-  await loadPlan();
-  toast("Teste PRO atualizado.");
+  const email = $("authEmail").value.trim().toLowerCase();
+  const password = $("authPassword").value;
+  const name = $("authName").value.trim();
+
+  if (!email || !password) {
+    setAuthMessage("Preencha o e-mail e a senha.", true);
+    return;
+  }
+
+  if (password.length < 8) {
+    setAuthMessage(
+      "A senha precisa ter pelo menos 8 caracteres.",
+      true
+    );
+    return;
+  }
+
+  const button = $("authSubmit");
+
+  button.disabled = true;
+  button.textContent = "Aguarde...";
+
+  try {
+    if (authMode === "signup") {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: name
+          },
+          emailRedirectTo:
+            `${location.origin}${location.pathname}`
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.session) {
+        showAuthenticated(data.user);
+
+        setAuthMessage(
+          "Conta criada e acesso liberado."
+        );
+      } else {
+        setAuthMessage(
+          "Cadastro iniciado! Confira seu e-mail e clique no link de confirmação antes de entrar."
+        );
+      }
+
+    } else {
+      const { data, error } =
+        await supabase.auth.signInWithPassword({
+          email,
+          password
+        });
+
+      if (error) throw error;
+
+      showAuthenticated(data.user);
+
+      toast("Login realizado com sucesso.");
+    }
+
+  } catch (error) {
+    const messages = {
+      "Invalid login credentials":
+        "E-mail ou senha incorretos.",
+
+      "Email not confirmed":
+        "Confirme seu e-mail pelo link enviado antes de entrar.",
+
+      "User already registered":
+        "Este e-mail já possui cadastro. Tente entrar."
+    };
+
+    setAuthMessage(
+      messages[error.message] ||
+      error.message ||
+      "Não foi possível concluir. Tente novamente.",
+      true
+    );
+
+  } finally {
+    button.disabled = false;
+
+    button.textContent = authMode === "signup"
+      ? "Criar conta"
+      : "Entrar";
+  }
 });
 
-$("logoutButton").addEventListener("click", async () => {
-  if (supabase) await supabase.auth.signOut();
-  currentUser = null;
-  currentPlan = null;
-  await updateApp();
+/* Recuperação de senha */
+
+$("forgotPassword").addEventListener("click", async () => {
+  if (!supabase) {
+    setAuthMessage(
+      "Configure primeiro o Supabase no script.js.",
+      true
+    );
+    return;
+  }
+
+  const email = $("authEmail").value.trim().toLowerCase();
+
+  if (!email) {
+    setAuthMessage(
+      "Informe seu e-mail no campo acima para receber o link de redefinição.",
+      true
+    );
+    return;
+  }
+
+  try {
+    const { error } =
+      await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${location.origin}${location.pathname}`
+      });
+
+    if (error) throw error;
+
+    setAuthMessage(
+      "Se o endereço estiver cadastrado, você receberá um e-mail com as instruções de redefinição."
+    );
+
+  } catch (error) {
+    setAuthMessage(
+      error.message || "Não foi possível enviar o e-mail.",
+      true
+    );
+  }
 });
 
-/* NAVEGAÇÃO */
+/* Logout */
+
+$("logoutBtn").addEventListener("click", async () => {
+  if (!supabase) return;
+
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    toast("Não foi possível sair: " + error.message);
+    return;
+  }
+
+  showUnauthenticated();
+  setAuthMode("login");
+
+  toast("Você saiu da sua conta.");
+});
+
+/* Inicialização da sessão */
+
+async function initializeAuth() {
+  if (!supabase) {
+    showUnauthenticated();
+
+    setAuthMessage(
+      "O site está pronto, mas falta conectar seu projeto Supabase: edite SUPABASE_URL e SUPABASE_ANON_KEY no script.js.",
+      true
+    );
+
+    return;
+  }
+
+  const {
+    data: { session },
+    error
+  } = await supabase.auth.getSession();
+
+  if (error) {
+    setAuthMessage(
+      "Erro ao verificar sessão: " + error.message,
+      true
+    );
+  }
+
+  if (session?.user) {
+    showAuthenticated(session.user);
+  } else {
+    showUnauthenticated();
+  }
+
+  supabase.auth.onAuthStateChange(
+    (_event, nextSession) => {
+      if (nextSession?.user) {
+        showAuthenticated(nextSession.user);
+      } else {
+        showUnauthenticated();
+      }
+    }
+  );
+}
+
+/* =========================================
+   NAVEGAÇÃO
+   ========================================= */
+
 const pageNames = {
-  home: "Visão geral",
+  inicio: "Visão geral",
   design: "Design Studio",
   tools: "Ferramentas",
   business: "Business",
   security: "Security Lab",
-  notes: "Bloco de notas",
-  subscription: "Meu plano"
+  notes: "Bloco de notas"
 };
 
-function navigate(page) {
-  document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
-  document.querySelectorAll(".nav-item[data-page]").forEach(el => el.classList.remove("active"));
-  $("page-" + page)?.classList.add("active");
-  document.querySelector(`.nav-item[data-page="${page}"]`)?.classList.add("active");
-  $("breadcrumb").textContent = pageNames[page] || page;
+function showPage(name) {
+  if (!pageNames[name]) return;
+
+  document.querySelectorAll(".page").forEach(page => {
+    page.classList.toggle(
+      "active",
+      page.id === `page-${name}`
+    );
+  });
+
+  document.querySelectorAll(".nav-item").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.page === name
+    );
+  });
+
+  $("pageCrumb").textContent = pageNames[name];
+
   $("sidebar").classList.remove("open");
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+
+  if (name === "design") {
+    drawDesign();
+  }
 }
 
-document.querySelectorAll(".nav-item[data-page]").forEach(button => {
-  button.addEventListener("click", () => navigate(button.dataset.page));
+document.querySelectorAll("[data-page]").forEach(button => {
+  button.addEventListener("click", () => {
+    showPage(button.dataset.page);
+  });
 });
 
-document.querySelectorAll("[data-goto]").forEach(button => {
-  button.addEventListener("click", () => navigate(button.dataset.goto));
+document.querySelectorAll("[data-go]").forEach(button => {
+  button.addEventListener("click", () => {
+    showPage(button.dataset.go);
+  });
 });
 
-$("menuButton").addEventListener("click", () => $("sidebar").classList.toggle("open"));
+$("menuBtn").addEventListener("click", () => {
+  $("sidebar").classList.toggle("open");
+});
 
-/* DESIGN STUDIO */
+document.addEventListener("click", event => {
+  if (
+    window.innerWidth <= 760 &&
+    $("sidebar").classList.contains("open") &&
+    !$("sidebar").contains(event.target) &&
+    !$("menuBtn").contains(event.target)
+  ) {
+    $("sidebar").classList.remove("open");
+  }
+});
+
+/* =========================================
+   DESIGN STUDIO
+   ========================================= */
+
 const canvas = $("designCanvas");
 const ctx = canvas.getContext("2d");
 
-function renderDesign() {
-  const [width, height] = $("designFormat").value.split(",").map(Number);
-  canvas.width = width;
-  canvas.height = height;
+function drawDesign() {
+  const format = $("designFormat").value;
 
-  const color = $("designColor").value;
-  const gradient = ctx.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, "#101d35");
-  gradient.addColorStop(1, "#070c16");
+  const dimensions =
+    format === "portrait" ? [432, 540] :
+    format === "story" ? [304, 540] :
+    [540, 540];
+
+  canvas.width = dimensions[0];
+  canvas.height = dimensions[1];
+
+  const w = canvas.width;
+  const h = canvas.height;
+  const accent = $("designColor").value;
+
+  const gradient = ctx.createLinearGradient(0, 0, w, h);
+
+  gradient.addColorStop(0, "#101b2d");
+  gradient.addColorStop(1, "#080d17");
+
   ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, width, height);
+  ctx.fillRect(0, 0, w, h);
 
-  ctx.fillStyle = color;
-  ctx.fillRect(70, 70, 8, height - 140);
+  ctx.fillStyle = accent;
+  ctx.globalAlpha = .18;
+  ctx.beginPath();
+  ctx.arc(
+    w * .85,
+    h * .18,
+    Math.min(w, h) * .43,
+    0,
+    Math.PI * 2
+  );
+  ctx.fill();
+  ctx.globalAlpha = 1;
 
-  const brand = $("designBrand").value || "ZAVEN";
-  const title = $("designTitle").value || "";
-  const description = $("designDescription").value || "";
-  const highlight = $("designHighlight").value || "";
+  ctx.strokeStyle = accent;
+  ctx.globalAlpha = .65;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(24, 24, w - 48, h - 48);
+  ctx.globalAlpha = 1;
 
-  const scale = width / 1200;
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `bold ${20 * scale}px Arial`;
-  ctx.fillText(brand.toUpperCase(), 110 * scale, 115 * scale);
+  const pad = w * .09;
+  const maxWidth = w - pad * 2;
 
-  ctx.fillStyle = color;
-  ctx.font = `bold ${15 * scale}px Arial`;
-  ctx.fillText(highlight.toUpperCase(), 110 * scale, 210 * scale);
+  ctx.fillStyle = "#a9c8ff";
+  ctx.font = `bold ${Math.max(10, w * .025)}px Arial`;
 
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `bold ${Math.min(52 * scale, height * .1)}px Arial`;
-  const words = title.split(" ");
+  ctx.fillText(
+    ($("designBrand").value || "ZAVEN")
+      .toUpperCase()
+      .slice(0, 35),
+    pad,
+    h * .14
+  );
+
+  ctx.fillStyle = "#fff";
+  ctx.font = `900 ${Math.max(25, w * .09)}px Arial`;
+
+  const words = (
+    $("designTitle").value || "SUA IDEIA AQUI"
+  ).toUpperCase().split(/\s+/);
+
+  let lines = [];
   let line = "";
-  let y = 290 * scale;
-  const maxWidth = width - 220 * scale;
-  for (const word of words) {
-    const test = line + word + " ";
-    if (ctx.measureText(test).width > maxWidth && line) {
-      ctx.fillText(line.trim(), 110 * scale, y);
-      line = word + " ";
-      y += 65 * scale;
-    } else line = test;
-  }
-  ctx.fillText(line.trim(), 110 * scale, y);
 
-  ctx.fillStyle = "#aab8ce";
-  ctx.font = `${19 * scale}px Arial`;
-  const descWords = description.split(" ");
-  line = "";
-  y += 70 * scale;
-  for (const word of descWords) {
-    const test = line + word + " ";
-    if (ctx.measureText(test).width > maxWidth && line) {
-      ctx.fillText(line.trim(), 110 * scale, y);
-      line = word + " ";
-      y += 29 * scale;
-    } else line = test;
-  }
-  ctx.fillText(line.trim(), 110 * scale, y);
+  words.forEach(word => {
+    const test = line ? `${line} ${word}` : word;
 
-  ctx.fillStyle = color;
-  ctx.fillRect(width - 170 * scale, height - 85 * scale, 65 * scale, 4 * scale);
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = test;
+    }
+  });
+
+  if (line) lines.push(line);
+
+  const lineHeight = Math.max(31, w * .105);
+
+  const titleStart =
+    h * .39 - ((lines.length - 1) * lineHeight) / 2;
+
+  lines.slice(0, 5).forEach((ln, i) => {
+    ctx.fillText(
+      ln,
+      pad,
+      titleStart + i * lineHeight,
+      maxWidth
+    );
+  });
+
+  ctx.fillStyle = "#aab8cc";
+  ctx.font = `${Math.max(12, w * .027)}px Arial`;
+
+  const descWords = (
+    $("designDesc").value || ""
+  ).split(/\s+/);
+
+  let descLine = "";
+  let descLines = [];
+
+  descWords.forEach(word => {
+    const test = descLine
+      ? `${descLine} ${word}`
+      : word;
+
+    if (ctx.measureText(test).width > maxWidth && descLine) {
+      descLines.push(descLine);
+      descLine = word;
+    } else {
+      descLine = test;
+    }
+  });
+
+  if (descLine) descLines.push(descLine);
+
+  descLines.slice(0, 4).forEach((ln, i) => {
+    ctx.fillText(
+      ln,
+      pad,
+      titleStart + lines.length * lineHeight + 22 +
+        i * Math.max(17, w * .04),
+      maxWidth
+    );
+  });
+
+  const badgeY = h * .79;
+
+  ctx.fillStyle = accent;
+  ctx.fillRect(
+    pad,
+    badgeY,
+    maxWidth,
+    Math.max(42, h * .09)
+  );
+
+  ctx.fillStyle = "#fff";
+  ctx.font = `bold ${Math.max(13, w * .033)}px Arial`;
+
+  ctx.fillText(
+    ($("designPrice").value || "SAIBA MAIS")
+      .toUpperCase()
+      .slice(0, 25),
+    pad + 14,
+    badgeY + Math.max(27, h * .057),
+    maxWidth - 28
+  );
+
+  ctx.fillStyle = "#71839d";
+  ctx.font = `${Math.max(9, w * .019)}px Arial`;
+
+  ctx.fillText(
+    "ZAVEN HUB  •  CRIATIVIDADE SEM LIMITES",
+    pad,
+    h - pad * .62
+  );
 }
 
-$("renderDesign").addEventListener("click", renderDesign);
-$("designFormat").addEventListener("change", renderDesign);
+[
+  "designBrand",
+  "designTitle",
+  "designDesc",
+  "designPrice",
+  "designColor",
+  "designFormat"
+].forEach(id => {
+  $(id).addEventListener("input", drawDesign);
+});
+
 $("downloadDesign").addEventListener("click", () => {
+  drawDesign();
+
   const link = document.createElement("a");
+
   link.download = "zaven-design.png";
   link.href = canvas.toDataURL("image/png");
   link.click();
+
+  toast("Arte PNG exportada.");
 });
 
-/* CONTADOR */
-$("textCounter").addEventListener("input", () => {
-  const text = $("textCounter").value;
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-  $("textStats").textContent = `${text.length} caracteres · ${words} palavras`;
-});
+drawDesign();
 
-/* FORMATADOR JSON */
-$("formatJson").addEventListener("click", () => {
+/* =========================================
+   FERRAMENTAS
+   ========================================= */
+
+/* Contador de texto */
+
+function updateCounter() {
+  const value = $("counterText").value;
+
+  $("charCount").textContent = value.length;
+
+  const trimmed = value.trim();
+
+  $("wordCount").textContent = trimmed
+    ? trimmed.split(/\s+/).length
+    : 0;
+}
+
+$("counterText").addEventListener("input", updateCounter);
+
+/* Formatador JSON */
+
+function processJson(compact) {
+  const output = $("jsonResult");
+
   try {
     const parsed = JSON.parse($("jsonInput").value);
-    $("jsonOutput").textContent = JSON.stringify(parsed, null, 2);
-  } catch {
-    $("jsonOutput").textContent = "JSON inválido. Confira a sintaxe.";
-  }
-});
 
-/* PALETAS */
-function generatePalette() {
-  const palette = $("palette");
-  palette.innerHTML = "";
-  for (let i = 0; i < 5; i++) {
-    const color = "#" + Math.floor(Math.random() * 16777215).toString(16).padStart(6, "0");
-    const item = document.createElement("button");
-    item.className = "palette-color";
-    item.style.background = color;
-    item.title = color;
-    item.setAttribute("aria-label", "Copiar " + color);
-    item.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(color);
-      toast("Cor copiada: " + color);
-    });
-    palette.appendChild(item);
+    output.textContent = JSON.stringify(
+      parsed,
+      null,
+      compact ? 0 : 2
+    );
+
+    output.style.color = "#91b9ff";
+
+  } catch {
+    output.textContent =
+      "JSON inválido. Confira vírgulas, aspas e chaves.";
+
+    output.style.color = "#ff9a9a";
   }
 }
-$("generatePalette").addEventListener("click", generatePalette);
 
-/* CALCULADORA */
+$("formatJson").addEventListener("click", () => {
+  processJson(false);
+});
+
+$("minifyJson").addEventListener("click", () => {
+  processJson(true);
+});
+
+/* Gerador de paleta */
+
+function makePalette() {
+  const holder = $("palette");
+
+  holder.innerHTML = "";
+
+  for (let i = 0; i < 5; i++) {
+    const color = "#" +
+      Math.floor(Math.random() * 16777215)
+        .toString(16)
+        .padStart(6, "0");
+
+    const swatch = document.createElement("button");
+
+    swatch.className = "swatch";
+    swatch.style.background = color;
+    swatch.title = `Copiar ${color}`;
+
+    const label = document.createElement("span");
+
+    label.textContent = color.toUpperCase();
+
+    swatch.appendChild(label);
+
+    swatch.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(color);
+        toast(`${color.toUpperCase()} copiado.`);
+      } catch {
+        toast(`Cor: ${color.toUpperCase()}`);
+      }
+    });
+
+    holder.appendChild(swatch);
+  }
+}
+
+$("newPalette").addEventListener("click", makePalette);
+makePalette();
+
+/* Calculadora */
+
 $("calculate").addEventListener("click", () => {
-  const a = Number($("calcA").value);
-  const b = Number($("calcB").value);
-  const op = $("calcOp").value;
-  if ($("calcA").value === "" || $("calcB").value === "") return $("calcResult").textContent = "Preencha os dois números.";
-  if (op === "/" && b === 0) return $("calcResult").textContent = "Não é possível dividir por zero.";
-  const result = op === "+" ? a + b : op === "-" ? a - b : op === "*" ? a * b : a / b;
-  $("calcResult").textContent = "Resultado: " + result;
-});
+  const aText = $("calcA").value;
+  const bText = $("calcB").value;
 
-/* BUSINESS */
-$("estimateProject").addEventListener("click", () => {
-  const hours = Math.max(0, Number($("projectHours").value));
-  const rate = Math.max(0, Number($("hourRate").value));
-  $("projectEstimate").textContent = (hours * rate).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-});
-
-/* BLOCO DE NOTAS */
-const notesKey = "zaven_hub_notes_v1";
-$("notesArea").value = localStorage.getItem(notesKey) || "";
-
-$("notesArea").addEventListener("input", () => {
-  localStorage.setItem(notesKey, $("notesArea").value);
-  $("notesStatus").textContent = "Salvo localmente";
-});
-
-$("clearNotes").addEventListener("click", () => {
-  $("notesArea").value = "";
-  localStorage.removeItem(notesKey);
-  $("notesStatus").textContent = "Anotações limpas";
-});
-
-$("exportNotes").addEventListener("click", () => {
-  const blob = new Blob([$("notesArea").value], { type: "text/plain;charset=utf-8" });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = "zaven-anotacoes.txt";
-  link.click();
-  URL.revokeObjectURL(link.href);
-});
-
-/* INICIALIZAÇÃO */
-async function initialize() {
-  renderDesign();
-  generatePalette();
-
-  if (!supabase) {
-    setAuthMessage("Configure SUPABASE_URL e SUPABASE_ANON_KEY para habilitar login e cadastro.", true);
+  if (aText === "" || bText === "") {
+    $("calcResult").textContent =
+      "Preencha os dois números.";
     return;
   }
 
-  supabase.auth.onAuthStateChange((_event, session) => {
-    currentUser = session?.user || null;
-    setTimeout(() => updateApp(), 0);
-  });
+  const a = Number(aText);
+  const b = Number(bText);
+  const op = $("calcOp").value;
 
-  await loadSession();
+  if (op === "/" && b === 0) {
+    $("calcResult").textContent =
+      "Não é possível dividir por zero.";
+    return;
+  }
+
+  const result =
+    op === "+" ? a + b :
+    op === "-" ? a - b :
+    op === "*" ? a * b :
+    a / b;
+
+  $("calcResult").textContent =
+    `Resultado: ${
+      Number.isFinite(result)
+        ? result.toLocaleString("pt-BR", {
+            maximumFractionDigits: 8
+          })
+        : "inválido"
+    }`;
+});
+
+/* =========================================
+   BUSINESS
+   ========================================= */
+
+const money = value => value.toLocaleString(
+  "pt-BR",
+  {
+    style: "currency",
+    currency: "BRL"
+  }
+);
+
+$("estimateBtn").addEventListener("click", () => {
+  const hours = Number($("hours").value);
+  const rate = Number($("hourRate").value);
+  const extra = Number($("extraCost").value);
+
+  if (
+    [hours, rate, extra].some(
+      n => !Number.isFinite(n) || n < 0
+    )
+  ) {
+    toast("Use valores válidos e não negativos.");
+    return;
+  }
+
+  $("estimateTotal").textContent =
+    money(hours * rate + extra);
+});
+
+$("estimateBtn").click();
+
+/* =========================================
+   BLOCO DE NOTAS
+   ========================================= */
+
+const NOTES_KEY = "zaven_hub_notes_v1";
+
+try {
+  $("notesArea").value =
+    localStorage.getItem(NOTES_KEY) || "";
+} catch {
+  $("saveState").textContent =
+    "Armazenamento indisponível";
 }
 
-initialize();
+$("notesArea").addEventListener("input", () => {
+  try {
+    localStorage.setItem(
+      NOTES_KEY,
+      $("notesArea").value
+    );
+
+    $("saveState").textContent =
+      "Salvo neste navegador";
+
+  } catch {
+    $("saveState").textContent =
+      "Não foi possível salvar";
+  }
+});
+
+$("clearNotes").addEventListener("click", () => {
+  if (
+    !confirm(
+      "Deseja apagar todas as anotações deste navegador?"
+    )
+  ) return;
+
+  $("notesArea").value = "";
+
+  try {
+    localStorage.removeItem(NOTES_KEY);
+  } catch {}
+
+  $("saveState").textContent = "Anotações limpas";
+
+  toast("Anotações apagadas.");
+});
+
+$("downloadNotes").addEventListener("click", () => {
+  const blob = new Blob(
+    [$("notesArea").value],
+    { type: "text/plain;charset=utf-8" }
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "anotacoes-zaven.txt";
+  link.click();
+
+  URL.revokeObjectURL(url);
+
+  toast("Arquivo TXT exportado.");
+});
+
+/* =========================================
+   INICIALIZAÇÃO
+   ========================================= */
+
+setAuthMode("login");
+initializeAuth();

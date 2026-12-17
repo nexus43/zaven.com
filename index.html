@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#673de6">
+  <meta name="description" content="ZAVEN HUB — sua central de ferramentas digitais.">
+  <title>ZAVEN HUB | Sua central digital</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="script.js"></script>
+</head>
+<body>
+  <div id="authScreen" class="auth-screen">
+    <section class="auth-card">
+      <a class="brand auth-brand" href="#inicio"><span class="brand-mark">Z</span><span>ZAVEN<span class="brand-light">HUB</span></span></a>
+      <div class="auth-heading">
+        <span class="eyebrow">SUA CENTRAL DIGITAL</span>
+        <h1 id="authTitle">Entre na sua conta</h1>
+        <p id="authDescription">Acesse seu espaço de trabalho.</p>
+      </div>
+      <form id="authForm">
+        <div id="authNameWrap" class="field hidden">
+          <label for="authName">Nome</label>
+          <input id="authName" autocomplete="name" placeholder="Seu nome">
+        </div>
+        <div class="field">
+          <label for="authEmail">E-mail</label>
+          <input id="authEmail" type="email" required autocomplete="email" placeholder="voce@email.com">
+        </div>
+        <div class="field">
+          <label for="authPassword">Senha</label>
+          <input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="Sua senha">
+        </div>
+        <button id="authSubmit" class="btn btn-primary btn-wide" type="submit">Entrar</button>
+      </form>
+      <div class="auth-under">
+        <button id="forgotPassword" class="link-btn" type="button">Esqueci minha senha</button>
+        <p><span id="authSwitchText">Ainda não tem uma conta?</span> <button id="switchAuth" class="link-btn" type="button">Criar conta</button></p>
+      </div>
+      <p id="authMessage" class="notice" role="status"></p>
+      <p class="auth-foot">Ao continuar, você concorda em usar a plataforma de forma responsável.</p>
+    </section>
+  </div>
+
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand side-brand" href="#inicio">
+        <span class="brand-mark">Z</span>
+        <span>ZAVEN<span class="brand-light">HUB</span></span>
+      </a>
+
+      <div class="workspace-label">WORKSPACE</div>
+
+      <nav class="side-nav">
+        <a href="#inicio" data-nav="inicio"><span class="nav-symbol">⌂</span> Visão geral</a>
+        <a href="#design" data-nav="design"><span class="nav-symbol">✳</span> Design Studio</a>
+        <a href="#tools" data-nav="tools"><span class="nav-symbol">⌘</span> Ferramentas</a>
+        <a href="#business" data-nav="business"><span class="nav-symbol">▤</span> Negócios</a>
+        <a href="#security" data-nav="security"><span class="nav-symbol">◇</span> Segurança</a>
+        <a href="#notes" data-nav="notes"><span class="nav-symbol">▧</span> Notas</a>
+        <a href="#email" data-nav="email"><span class="nav-symbol">✉</span> Email Marketing</a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="help-box">
+          <strong>Precisa de ajuda?</strong>
+          <p>Consulte as orientações disponíveis em cada serviço.</p>
+        </div>
+        <div class="user-mini">
+          <span class="avatar">Z</span>
+          <span id="sidebarEmail">Conta ZAVEN</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button id="menuBtn" class="icon-btn mobile-menu" aria-label="Abrir menu">☰</button>
+        <div class="breadcrumbs">
+          <span>ZAVEN HUB</span><b>/</b>
+          <strong id="currentPageTitle">Visão geral</strong>
+        </div>
+        <div class="top-actions">
+          <span id="accountEmail" class="account-email"></span>
+          <button id="logoutBtn" class="btn btn-outline btn-small">Sair</button>
+        </div>
+      </header>
+
+      <section class="page-content">
+
+        <!-- VISÃO GERAL -->
+        <section class="page-view" data-view="inicio" aria-label="Visão geral">
+          <div class="welcome-row">
+            <div>
+              <span class="eyebrow">PAINEL DE CONTROLE</span>
+              <h1>Bem-vindo à ZAVEN HUB</h1>
+              <p class="subheading">Tudo o que você precisa para organizar seu trabalho em um só lugar.</p>
+            </div>
+            <div class="welcome-chip"><span class="status-dot"></span> Workspace ativo</div>
+          </div>
+
+          <div class="section-heading">
+            <div>
+              <h2>Seus serviços</h2>
+              <p>Acesse uma ferramenta para começar.</p>
+            </div>
+          </div>
+
+          <div class="service-grid">
+            <a class="service-card" href="#design" data-go="design">
+              <span class="service-icon purple">✳</span>
+              <h3>Design Studio</h3>
+              <p>Monte artes simples para sua marca e exporte em PNG.</p>
+              <span class="card-link">Abrir serviço ↗</span>
+            </a>
+            <a class="service-card" href="#tools" data-go="tools">
+              <span class="service-icon blue">⌘</span>
+              <h3>Ferramentas</h3>
+              <p>Utilitários para texto, JSON, cores e cálculos.</p>
+              <span class="card-link">Abrir serviço ↗</span>
+            </a>
+            <a class="service-card" href="#business" data-go="business">
+              <span class="service-icon green">▤</span>
+              <h3>Negócios</h3>
+              <p>Calcule valores de projetos e organize tarefas.</p>
+              <span class="card-link">Abrir serviço ↗</span>
+            </a>
+            <a class="service-card" href="#security" data-go="security">
+              <span class="service-icon orange">◇</span>
+              <h3>Segurança</h3>
+              <p>Checklist e orientações para proteger suas contas.</p>
+              <span class="card-link">Abrir serviço ↗</span>
+            </a>
+            <a class="service-card" href="#notes" data-go="notes">
+              <span class="service-icon pink">▧</span>
+              <h3>Notas</h3>
+              <p>Guarde ideias e textos neste navegador.</p>
+              <span class="card-link">Abrir serviço ↗</span>
+            </a>
+            <a class="service-card" href="#email" data-go="email">
+              <span class="service-icon violet">✉</span>
+              <h3>Email Marketing</h3>
+              <p>Gerencie contatos autorizados e rascunhos.</p>
+              <span class="card-link">Abrir serviço ↗</span>
+            </a>
+          </div>
+
+          <div class="info-banner">
+            <div>
+              <strong>Seu workspace, suas ferramentas.</strong>
+              <p>Os dados de conta e Email Marketing ficam associados ao usuário autenticado. Notas e tarefas ficam salvas neste navegador.</p>
+            </div>
+            <span class="banner-mark">Z</span>
+          </div>
+        </section>
+
+        <!-- DESIGN STUDIO -->
+        <section class="page-view" data-view="design" aria-label="Design Studio">
+          <div class="page-intro">
+            <span class="eyebrow">CRIATIVIDADE</span>
+            <h1>Design Studio</h1>
+            <p>Crie uma arte básica com sua identidade visual e exporte em PNG.</p>
+          </div>
+
+          <div class="editor-layout">
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Personalizar arte</h2>
+                <span class="tag">EDITOR</span>
+              </div>
+              <div class="field">
+                <label for="designBrand">Nome da marca</label>
+                <input id="designBrand" placeholder="Ex.: ZAVEN">
+              </div>
+              <div class="field">
+                <label for="designTitle">Título principal</label>
+                <input id="designTitle" placeholder="Seu título aqui">
+              </div>
+              <div class="field">
+                <label for="designDesc">Descrição</label>
+                <textarea id="designDesc" placeholder="Escreva uma descrição curta" rows="3"></textarea>
+              </div>
+              <div class="field">
+                <label for="designColor">Cor de destaque</label>
+                <div class="color-row">
+                  <input id="designColor" type="color" value="#673de6">
+                  <span>Escolha a cor principal da sua arte.</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="designFormat">Formato</label>
+                <select id="designFormat">
+                  <option value="square">Quadrado · 1080 × 1080</option>
+                  <option value="landscape">Paisagem · 1200 × 675</option>
+                  <option value="story">Vertical · 1080 × 1350</option>
+                </select>
+              </div>
+              <button class="btn btn-primary btn-wide" id="downloadDesign">Baixar arte em PNG</button>
+              <p class="helper-text" id="designStatus">A prévia é atualizada automaticamente.</p>
+            </section>
+
+            <section class="panel preview-panel">
+              <div class="panel-heading">
+                <h2>Pré-visualização</h2>
+                <span class="tag">LIVE</span>
+              </div>
+              <div class="canvas-wrap">
+                <canvas height="1080" id="designCanvas" width="1080"></canvas>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- FERRAMENTAS -->
+        <section class="page-view" data-view="tools" aria-label="Ferramentas">
+          <div class="page-intro">
+            <span class="eyebrow">PRODUTIVIDADE</span>
+            <h1>Ferramentas</h1>
+            <p>Utilitários rápidos para tarefas do dia a dia.</p>
+          </div>
+
+          <div class="tool-grid">
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Contador de texto</h2>
+                <span class="tool-icon">Aa</span>
+              </div>
+              <div class="field">
+                <label for="counterText">Seu texto</label>
+                <textarea id="counterText" placeholder="Digite ou cole um texto..." rows="6"></textarea>
+              </div>
+              <div class="metric-row">
+                <div class="metric"><strong id="charCount">0</strong><span>Caracteres</span></div>
+                <div class="metric"><strong id="wordCount">0</strong><span>Palavras</span></div>
+                <div class="metric"><strong id="lineCount">0</strong><span>Linhas</span></div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Formatador JSON</h2>
+                <span class="tool-icon">{ }</span>
+              </div>
+              <div class="field">
+                <label for="jsonInput">Conteúdo JSON</label>
+                <textarea id="jsonInput" placeholder='{"nome":"ZAVEN","ativo":true}' rows="6"></textarea>
+              </div>
+              <div class="button-row">
+                <button class="btn btn-primary" id="formatJson">Formatar</button>
+                <button class="btn btn-outline" id="minifyJson">Minificar</button>
+                <button class="btn btn-quiet" id="copyJson">Copiar</button>
+              </div>
+              <pre class="code-output" id="jsonResult">O resultado aparecerá aqui.</pre>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Paleta de cores</h2>
+                <span class="tool-icon">◉</span>
+              </div>
+              <p class="helper-text">Gere cores aleatórias e clique em uma delas para copiar o código.</p>
+              <div class="palette" id="palette"></div>
+              <button class="btn btn-primary" id="newPalette">Gerar nova paleta</button>
+              <p aria-live="polite" class="helper-text" id="paletteStatus"></p>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Calculadora</h2>
+                <span class="tool-icon">±</span>
+              </div>
+              <div class="field">
+                <label for="calcA">Primeiro número</label>
+                <input id="calcA" placeholder="0" step="any" type="number">
+              </div>
+              <div class="field">
+                <label for="calcOp">Operação</label>
+                <select id="calcOp">
+                  <option value="+">Adição (+)</option>
+                  <option value="-">Subtração (−)</option>
+                  <option value="*">Multiplicação (×)</option>
+                  <option value="/">Divisão (÷)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="calcB">Segundo número</label>
+                <input id="calcB" placeholder="0" step="any" type="number">
+              </div>
+              <button class="btn btn-primary" id="calculate">Calcular</button>
+              <p aria-live="polite" class="result-box" id="calcResult">O resultado aparecerá aqui.</p>
+            </section>
+          </div>
+        </section>
+
+        <!-- NEGÓCIOS -->
+        <section class="page-view" data-view="business" aria-label="Negócios">
+          <div class="page-intro">
+            <span class="eyebrow">GESTÃO</span>
+            <h1>Negócios</h1>
+            <p>Faça estimativas e acompanhe suas tarefas.</p>
+          </div>
+
+          <div class="two-col">
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Calculadora de orçamento</h2>
+                <span class="tag">CÁLCULO LOCAL</span>
+              </div>
+              <div class="field">
+                <label for="projectName">Nome do projeto (opcional)</label>
+                <input id="projectName" placeholder="Ex.: Criação de identidade">
+              </div>
+              <div class="field">
+                <label for="hours">Horas de trabalho</label>
+                <input id="hours" min="0" step="0.5" type="number" value="1">
+              </div>
+              <div class="field">
+                <label for="hourRate">Valor por hora (R$)</label>
+                <input id="hourRate" min="0" step="0.01" type="number" value="30">
+              </div>
+              <div class="field">
+                <label for="extraCost">Custos adicionais (R$)</label>
+                <input id="extraCost" min="0" step="0.01" type="number" value="0">
+              </div>
+              <button class="btn btn-primary btn-wide" id="estimateBtn">Calcular orçamento</button>
+              <div class="estimate-result">
+                <span id="estimateLabel">Valor estimado</span>
+                <strong id="estimateTotal">R$ 30,00</strong>
+              </div>
+              <button class="btn btn-outline btn-wide" id="copyEstimate">Copiar orçamento</button>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Lista de tarefas</h2>
+                <span class="tag">SALVA NO NAVEGADOR</span>
+              </div>
+              <form class="task-entry" id="taskForm">
+                <input id="taskInput" maxlength="120" placeholder="Digite uma tarefa..." required>
+                <button class="btn btn-primary" type="submit">Adicionar</button>
+              </form>
+              <div class="task-list" id="checklist"></div>
+              <div class="list-footer">
+                <span id="taskSummary">0 tarefas</span>
+                <button class="link-btn" id="clearCompleted">Limpar concluídas</button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- SEGURANÇA -->
+        <section class="page-view" data-view="security" aria-label="Segurança">
+          <div class="page-intro">
+            <span class="eyebrow">PROTEÇÃO DIGITAL</span>
+            <h1>Segurança</h1>
+            <p>Boas práticas para manter suas contas e dispositivos mais protegidos.</p>
+          </div>
+
+          <div class="two-col">
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Checklist de segurança</h2>
+                <span class="tag">SEU PROGRESSO</span>
+              </div>
+              <p class="helper-text">Marque os cuidados que você já adotou. O progresso fica salvo neste navegador.</p>
+              <div class="security-list" id="securityChecklist">
+                <label class="check-row">
+                  <input data-security="unique" type="checkbox">
+                  <span><b>Senhas diferentes</b><small>Evite reutilizar a mesma senha em vários serviços.</small></span>
+                </label>
+                <label class="check-row">
+                  <input data-security="mfa" type="checkbox">
+                  <span><b>Autenticação em dois fatores</b><small>Ative uma segunda etapa de verificação quando disponível.</small></span>
+                </label>
+                <label class="check-row">
+                  <input data-security="updates" type="checkbox">
+                  <span><b>Sistema atualizado</b><small>Mantenha navegador e sistema operacional atualizados.</small></span>
+                </label>
+                <label class="check-row">
+                  <input data-security="links" type="checkbox">
+                  <span><b>Links conferidos</b><small>Verifique o endereço do site antes de inserir dados.</small></span>
+                </label>
+                <label class="check-row">
+                  <input data-security="backup" type="checkbox">
+                  <span><b>Backup importante</b><small>Mantenha cópias de segurança dos arquivos importantes.</small></span>
+                </label>
+              </div>
+              <div class="progress-track"><span id="securityProgress"></span></div>
+              <p class="helper-text" id="securityProgressText">0 de 5 concluídos</p>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Orientações essenciais</h2>
+                <span class="tool-icon">◇</span>
+              </div>
+              <div class="tip-item">
+                <b>Proteja suas credenciais</b>
+                <p>Nunca compartilhe senhas ou códigos de autenticação. Um suporte legítimo não deve pedir sua senha.</p>
+              </div>
+              <div class="tip-item">
+                <b>Desconfie da urgência</b>
+                <p>Mensagens que pressionam você a clicar imediatamente podem ser tentativas de fraude.</p>
+              </div>
+              <div class="tip-item">
+                <b>Use canais oficiais</b>
+                <p>Entre em sites digitando o endereço conhecido ou usando favoritos confiáveis.</p>
+              </div>
+              <div class="tip-item">
+                <b>Peça ajuda</b>
+                <p>Se algo parecer suspeito, converse com um adulto de confiança ou com o suporte oficial do serviço.</p>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- NOTAS -->
+        <section class="page-view" data-view="notes" aria-label="Notas">
+          <div class="page-intro">
+            <span class="eyebrow">ANOTAÇÕES</span>
+            <h1>Minhas notas</h1>
+            <p>Registre ideias e textos. O salvamento acontece automaticamente neste navegador.</p>
+          </div>
+          <section class="panel notes-panel">
+            <div class="notes-toolbar">
+              <span class="tag">SALVAMENTO AUTOMÁTICO</span>
+              <span class="save-state" id="saveState">Pronto</span>
+            </div>
+            <div class="field">
+              <label for="notesTitle">Título</label>
+              <input id="notesTitle" maxlength="100" placeholder="Título da anotação">
+            </div>
+            <div class="field">
+              <label for="notesArea">Conteúdo</label>
+              <textarea id="notesArea" placeholder="Comece a escrever..." rows="16"></textarea>
+            </div>
+            <div class="button-row">
+              <button class="btn btn-primary" id="downloadNotes">Baixar arquivo TXT</button>
+              <button class="btn btn-outline" id="clearNotes">Limpar anotação</button>
+            </div>
+          </section>
+        </section>
+
+        <!-- EMAIL MARKETING -->
+        <section class="page-view" data-view="email" aria-label="Email Marketing">
+          <div class="page-intro">
+            <span class="eyebrow">RELACIONAMENTO</span>
+            <h1>Email Marketing</h1>
+            <p>Organize contatos com autorização e prepare rascunhos de campanhas.</p>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card"><span>Contatos autorizados</span><strong id="emailContactCount">0</strong></div>
+            <div class="stat-card"><span>Campanhas salvas</span><strong id="emailCampaignCount">0</strong></div>
+            <div class="stat-card"><span>Rascunhos</span><strong id="emailDraftCount">0</strong></div>
+          </div>
+
+          <div class="two-col email-layout">
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Adicionar contato</h2>
+                <span class="tag">CONSENTIMENTO</span>
+              </div>
+              <form id="emailContactForm">
+                <div class="field">
+                  <label for="contactName">Nome</label>
+                  <input id="contactName" maxlength="100" placeholder="Nome do contato" required>
+                </div>
+                <div class="field">
+                  <label for="contactEmail">E-mail</label>
+                  <input id="contactEmail" placeholder="contato@email.com" required type="email">
+                </div>
+                <label class="check-row consent-row">
+                  <input id="contactConsent" required type="checkbox">
+                  <span><b>Autorização confirmada</b><small>Confirmo que a pessoa autorizou receber comunicações.</small></span>
+                </label>
+                <button class="btn btn-primary btn-wide" type="submit">Salvar contato</button>
+              </form>
+
+              <div class="subsection-heading">
+                <h3>Seus contatos</h3>
+                <button class="link-btn" id="refreshContacts" type="button">Atualizar</button>
+              </div>
+              <div class="data-list" id="contactList">
+                <p class="helper-text">Carregando contatos...</p>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Editor de campanha</h2>
+                <span class="tag">RASCUNHO</span>
+              </div>
+              <div class="field">
+                <label for="campaignName">Nome interno</label>
+                <input id="campaignName" maxlength="100" placeholder="Ex.: Novidades de dezembro">
+              </div>
+              <div class="field">
+                <label for="campaignSubject">Assunto do e-mail</label>
+                <input id="campaignSubject" maxlength="150" placeholder="Um assunto claro e objetivo">
+              </div>
+              <div class="field">
+                <label for="campaignTemplate">Modelo inicial</label>
+                <select id="campaignTemplate">
+                  <option value="blank">Em branco</option>
+                  <option value="welcome">Boas-vindas</option>
+                  <option value="news">Novidades</option>
+                  <option value="update">Atualização</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="campaignBody">Conteúdo</label>
+                <textarea id="campaignBody" placeholder="Escreva sua mensagem..." rows="7"></textarea>
+              </div>
+              <div class="button-row">
+                <button class="btn btn-outline" id="previewCampaign" type="button">Pré-visualizar</button>
+                <button class="btn btn-primary" id="saveCampaign" type="button">Salvar rascunho</button>
+              </div>
+              <div class="email-preview">
+                <span class="eyebrow">PRÉ-VISUALIZAÇÃO</span>
+                <b id="previewSubject">Assunto do e-mail</b>
+                <h3 id="previewTitle">Título da campanha</h3>
+                <p id="previewBody">O conteúdo aparecerá aqui.</p>
+              </div>
+              <div class="subsection-heading">
+                <h3>Campanhas salvas</h3>
+                <button class="link-btn" id="refreshCampaigns" type="button">Atualizar</button>
+              </div>
+              <div class="data-list" id="campaignList">
+                <p class="helper-text">Carregando campanhas...</p>
+              </div>
+            </section>
+          </div>
+
+          <div class="notice-box">
+            <b>Sobre o envio:</b> esta área salva contatos e rascunhos, mas não dispara e-mails. O envio real exige um provedor de e-mail e uma função de servidor protegida. Nunca coloque chaves privadas no JavaScript do navegador.
+          </div>
+        </section>
+
+      </section>
+
+      <footer class="footer">© 2026 ZAVEN HUB <span>Seu espaço de ferramentas digitais.</span></footer>
+    </main>
+  </div>
+</body>
+</html>

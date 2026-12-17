@@ -327,6 +327,33 @@ body.authenticated .auth-screen{display:none}
   margin:2px 0 0;
   accent-color:#4388ff;
 }
+
+.discord-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px 22px;
+    background: #5865F2;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+.discord-btn img {
+    width: 21px;
+    height: 21px;
+    filter: brightness(0) invert(1);
+}
+
+.discord-btn:hover {
+    background: #4752C4;
+    transform: translateY(-2px);
+}
+
 .terms-accept button{
   display:inline;
   padding:0;

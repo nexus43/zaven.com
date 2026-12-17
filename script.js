@@ -1,4 +1,3 @@
-
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
 /* CONFIGURAÇÃO SUPABASE */
@@ -720,6 +719,258 @@ $("calculate").addEventListener("click", () => {
         : "inválido"
     }`;
 });
+
+/* =====================================================
+   GERADOR DE NICK
+===================================================== */
+
+const nickFirstParts = [
+  "Nova", "Dark", "Cyber", "Neo", "Shadow",
+  "Pixel", "Blue", "Night", "Alpha", "Ghost",
+  "Frost", "Rapid", "Zero", "Ultra", "Fire",
+  "Storm", "Cloud", "Zaven", "Silver", "Quantum",
+  "Lunar", "Atomic", "Phantom", "Hyper", "Aero"
+];
+
+const nickSecondParts = [
+  "Fox", "Wolf", "Byte", "Core", "Tech",
+  "Storm", "Blade", "Wave", "Nexus", "Spark",
+  "Vision", "Code", "X", "Prime", "Flow",
+  "Hunter", "Pulse", "Pixel", "Bot", "Zone",
+  "Craft", "Runner", "Nova", "Quest", "Labs"
+];
+
+/*
+  Gera um número aleatório com Web Crypto.
+  A rejeição evita o viés que poderia ocorrer usando
+  simplesmente valor % limite.
+*/
+function secureRandomInt(max) {
+  if (!Number.isInteger(max) || max < 1 || max > 0x100000000) {
+    throw new Error("Limite aleatório inválido.");
+  }
+
+  if (!window.crypto || !window.crypto.getRandomValues) {
+    throw new Error("Seu navegador não oferece geração criptográfica segura.");
+  }
+
+  const range = 0x100000000;
+  const limit = Math.floor(range / max) * max;
+  const randomBuffer = new Uint32Array(1);
+
+  let value;
+
+  do {
+    crypto.getRandomValues(randomBuffer);
+    value = randomBuffer[0];
+  } while (value >= limit);
+
+  return value % max;
+}
+
+function pickRandom(items) {
+  return items[secureRandomInt(items.length)];
+}
+
+function generateNick() {
+  const first = pickRandom(nickFirstParts);
+  const second = pickRandom(nickSecondParts);
+
+  const addNumber = secureRandomInt(2) === 1;
+  const number = addNumber
+    ? String(secureRandomInt(900) + 100)
+    : "";
+
+  const nick = `${first}${second}${number}`;
+
+  $("nickResult").value = nick;
+}
+
+$("generateNick").addEventListener("click", generateNick);
+
+generateNick();
+
+/* =====================================================
+   FUNÇÃO DE CÓPIA
+===================================================== */
+
+async function copyText(text) {
+  if (!text) {
+    toast("Não há conteúdo para copiar.");
+    return false;
+  }
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const temporary = document.createElement("textarea");
+
+      temporary.value = text;
+      temporary.setAttribute("readonly", "");
+      temporary.style.position = "fixed";
+      temporary.style.opacity = "0";
+      temporary.style.pointerEvents = "none";
+
+      document.body.appendChild(temporary);
+      temporary.select();
+
+      const copied = document.execCommand("copy");
+      temporary.remove();
+
+      if (!copied) {
+        throw new Error("Não foi possível copiar.");
+      }
+    }
+
+    return true;
+  } catch {
+    toast("Não foi possível copiar automaticamente.");
+    return false;
+  }
+}
+
+$("copyNick").addEventListener("click", async () => {
+  const copied = await copyText($("nickResult").value);
+
+  if (copied) {
+    toast("Nick copiado.");
+  }
+});
+
+/* =====================================================
+   GERADOR DE SENHAS
+===================================================== */
+
+const passwordLength = $("passwordLength");
+const passwordLengthValue = $("passwordLengthValue");
+
+const passwordSets = {
+  upper: "ABCDEFGHJKLMNPQRSTUVWXYZ",
+  lower: "abcdefghijkmnopqrstuvwxyz",
+  numbers: "23456789",
+  symbols: "!@#$%&*+-=?_"
+};
+
+passwordLength.addEventListener("input", () => {
+  passwordLengthValue.textContent =
+    `${passwordLength.value} caracteres`;
+});
+
+/*
+  Embaralhamento Fisher-Yates com Web Crypto.
+*/
+function secureShuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = secureRandomInt(i + 1);
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+
+  return array;
+}
+
+function generatePassword() {
+  const length = Number(passwordLength.value);
+
+  const selectedSets = [];
+
+  if ($("passwordUpper").checked) {
+    selectedSets.push(passwordSets.upper);
+  }
+
+  if ($("passwordLower").checked) {
+    selectedSets.push(passwordSets.lower);
+  }
+
+  if ($("passwordNumbers").checked) {
+    selectedSets.push(passwordSets.numbers);
+  }
+
+  if ($("passwordSymbols").checked) {
+    selectedSets.push(passwordSets.symbols);
+  }
+
+  if (selectedSets.length === 0) {
+    toast("Selecione pelo menos um tipo de caractere.");
+    return;
+  }
+
+  if (length < selectedSets.length) {
+    toast("Aumente o tamanho para incluir todos os tipos selecionados.");
+    return;
+  }
+
+  try {
+    const allCharacters = selectedSets.join("");
+    const passwordCharacters = [];
+
+    /*
+      Garante pelo menos um caractere de cada categoria
+      que o usuário selecionou.
+    */
+    selectedSets.forEach(set => {
+      passwordCharacters.push(
+        set[secureRandomInt(set.length)]
+      );
+    });
+
+    /*
+      Completa o restante da senha usando todos
+      os conjuntos selecionados.
+    */
+    while (passwordCharacters.length < length) {
+      passwordCharacters.push(
+        allCharacters[secureRandomInt(allCharacters.length)]
+      );
+    }
+
+    secureShuffle(passwordCharacters);
+
+    const password = passwordCharacters.join("");
+
+    $("passwordResult").value = password;
+    $("passwordResult").type = "password";
+
+    $("togglePasswordVisibility").textContent = "◉";
+    $("togglePasswordVisibility").setAttribute(
+      "aria-label",
+      "Mostrar senha"
+    );
+
+    toast("Nova senha gerada.");
+  } catch (error) {
+    toast(error.message || "Não foi possível gerar a senha.");
+  }
+}
+
+$("generatePassword").addEventListener("click", generatePassword);
+
+$("copyPassword").addEventListener("click", async () => {
+  const password = $("passwordResult").value;
+  const copied = await copyText(password);
+
+  if (copied) {
+    toast("Senha copiada.");
+  }
+});
+
+$("togglePasswordVisibility").addEventListener("click", () => {
+  const input = $("passwordResult");
+  const button = $("togglePasswordVisibility");
+
+  const isHidden = input.type === "password";
+
+  input.type = isHidden ? "text" : "password";
+
+  button.textContent = isHidden ? "◎" : "◉";
+  button.setAttribute(
+    "aria-label",
+    isHidden ? "Ocultar senha" : "Mostrar senha"
+  );
+});
+
+/* Gera a primeira senha ao carregar */
+generatePassword();
 
 /* BUSINESS */
 const money = value => value.toLocaleString("pt-BR", {

@@ -1,56 +1,67 @@
+
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
 /* =========================================================
-   CONFIGURAÇÃO SUPABASE
-   Use somente a chave publishable no frontend.
+   ZAVEN HUB — CONFIGURAÇÃO
 ========================================================= */
 
 const SUPABASE_URL = "https://awbpjojoybaxqtiimlst.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_05tkgNHAVFQApt0lRT3AYw_I84Nsw-d";
 
+const CONTACTS_TABLE = "zaven_email_contacts";
+const CAMPAIGNS_TABLE = "zaven_email_campaigns";
+
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const $ = (id) => document.getElementById(id);
 
 let currentUser = null;
 let authMode = "login";
 let recoveryMode = false;
 let editingCampaignId = null;
-let toastTimer = null;
+let toastTimeout = null;
 
 /* =========================================================
-   ELEMENTOS E UTILITÁRIOS
+   UTILITÁRIOS
 ========================================================= */
 
-const $ = (id) => document.getElementById(id);
+function setText(id, value) {
+  const element = $(id);
+  if (element) element.textContent = value ?? "";
+}
 
-function showToast(message, duration = 3000) {
+function showToast(message) {
   const toast = $("toast");
   if (!toast) return;
 
   toast.textContent = message;
   toast.classList.add("show");
 
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => {
     toast.classList.remove("show");
-  }, duration);
+  }, 3000);
 }
 
-function setText(id, value) {
-  const element = $(id);
-  if (element) element.textContent = value;
+function setMessage(message, isError = false) {
+  const element = $("authMessage");
+  if (!element) return;
+
+  element.textContent = message;
+  element.classList.toggle("error", isError);
 }
 
-function setButtonLoading(button, loading, loadingText = "Aguarde...") {
+function setLoading(button, loading, originalText) {
   if (!button) return;
+
+  button.disabled = loading;
 
   if (loading) {
     button.dataset.originalText = button.textContent;
-    button.textContent = loadingText;
-    button.disabled = true;
+    button.textContent = "Aguarde...";
   } else {
-    button.textContent = button.dataset.originalText || button.textContent;
-    button.disabled = false;
-    delete button.dataset.originalText;
+    button.textContent =
+      originalText || button.dataset.originalText || "Continuar";
   }
 }
 
@@ -61,13 +72,8 @@ function formatCurrency(value) {
   });
 }
 
-function safeNumber(value) {
-  const number = Number(value);
-  return Number.isFinite(number) ? number : 0;
-}
-
-function escapeHTML(value = "") {
-  return String(value).replace(/[&<>"']/g, (character) => ({
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -76,8 +82,12 @@ function escapeHTML(value = "") {
   })[character]);
 }
 
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
 /* =========================================================
-   NAVEGAÇÃO SPA — NÃO RECARREGA A PÁGINA
+   NAVEGAÇÃO SPA
 ========================================================= */
 
 const pageNames = {
@@ -94,11 +104,8 @@ function navigateTo(pageName) {
   if (!pageNames[pageName]) return;
 
   document.querySelectorAll(".page").forEach((page) => {
-    page.classList.remove("active");
+    page.classList.toggle("active", page.id === `page-${pageName}`);
   });
-
-  const target = $(`page-${pageName}`);
-  if (target) target.classList.add("active");
 
   document.querySelectorAll(".nav-item").forEach((button) => {
     button.classList.toggle(
@@ -127,9 +134,9 @@ document.querySelectorAll("[data-page]").forEach((element) => {
   });
 });
 
-document.querySelectorAll("[data-go]").forEach((element) => {
-  element.addEventListener("click", () => {
-    navigateTo(element.dataset.go);
+document.querySelectorAll("[data-go]").forEach((button) => {
+  button.addEventListener("click", () => {
+    navigateTo(button.dataset.go);
   });
 });
 
@@ -137,142 +144,117 @@ $("menuBtn")?.addEventListener("click", () => {
   $("sidebar")?.classList.toggle("open");
 });
 
-document.addEventListener("click", (event) => {
-  const sidebar = $("sidebar");
-  const menuButton = $("menuBtn");
-
-  if (
-    window.innerWidth <= 760 &&
-    sidebar?.classList.contains("open") &&
-    !sidebar.contains(event.target) &&
-    !menuButton?.contains(event.target)
-  ) {
-    sidebar.classList.remove("open");
-  }
-});
-
 /* =========================================================
    AUTENTICAÇÃO E ESTADO DA CONTA
 ========================================================= */
 
+function updateAccountStatus(message) {
+  const status = $("accountStatus");
+  if (!status) return;
+
+  status.replaceChildren();
+
+  const indicator = document.createElement("i");
+  const label = document.createElement("span");
+
+  label.textContent = message;
+
+  status.append(indicator, label);
+}
+
 function showAuthScreen() {
-  document.body.classList.remove("authenticated");
   currentUser = null;
+  document.body.classList.remove("authenticated");
 
   setText("accountEmail", "");
-  setText("accountStatus", "Desconectado");
+  updateAccountStatus("Desconectado");
 }
 
 function showApp(user) {
   currentUser = user;
+
   document.body.classList.add("authenticated");
 
   setText("accountEmail", user.email || "");
-  setText("accountStatus", "Conta conectada");
+  updateAccountStatus("Conta conectada");
 
   loadEmailData();
 }
 
-function setAuthMessage(message, isError = false) {
-  const element = $("authMessage");
-  if (!element) return;
-
-  element.textContent = message;
-  element.classList.toggle("error", isError);
-}
-
 function setAuthMode(mode) {
-   $("authSwitchText")?.classList.remove("hidden");
   authMode = mode;
-  recoveryMode = false;
 
-  $("nameField")?.classList.toggle("hidden", mode !== "signup");
-  $("forgotPassword")?.classList.toggle("hidden", mode !== "login");
-  $("passwordField")?.classList.remove("hidden");
-
+  const title = $("authTitle");
+  const description = $("authDescription");
+  const submit = $("authSubmit");
+  const nameField = $("nameField");
   const password = $("authPassword");
+  const forgot = $("forgotPassword");
+  const switchText = $("authSwitchText");
+
+  recoveryMode = mode === "recovery";
+
+  nameField?.classList.toggle("hidden", mode !== "signup");
+
   if (password) {
-    password.required = true;
-    password.value = "";
-    password.autocomplete = mode === "signup" ? "new-password" : "current-password";
+    password.required = mode !== "recovery";
+    password.autocomplete =
+      mode === "recovery" ? "new-password" : "current-password";
+    password.placeholder =
+      mode === "recovery"
+        ? "Digite sua nova senha"
+        : "Mínimo de 8 caracteres";
   }
 
-  if (mode === "signup") {
-    setText("authTitle", "Criar sua conta");
-    setText("authDescription", "Cadastre-se para acessar seu espaço de trabalho.");
-    setText("authSubmit", "Criar conta");
-
-    $("authSwitchText").innerHTML =
-      'Já tem uma conta? <button id="switchAuth" type="button">Entrar</button>';
-  } else {
-    setText("authTitle", "Entre na sua conta");
-    setText("authDescription", "Acesse seu espaço de trabalho ZAVEN.");
-    setText("authSubmit", "Entrar");
-
-    $("authSwitchText").innerHTML =
+  if (mode === "login") {
+    title.textContent = "Entre na sua conta";
+    description.textContent = "Acesse seu espaço de trabalho ZAVEN.";
+    submit.textContent = "Entrar";
+    forgot?.classList.remove("hidden");
+    switchText.innerHTML =
       'Ainda não tem conta? <button id="switchAuth" type="button">Criar conta</button>';
   }
 
-  $("switchAuth")?.addEventListener("click", () => {
-    setAuthMode(authMode === "login" ? "signup" : "login");
-  });
-
-  setAuthMessage("");
-}
-
-function setRecoveryMode() {
-  recoveryMode = true;
-  authMode = "recovery";
-
-  $("nameField")?.classList.add("hidden");
-  $("forgotPassword")?.classList.add("hidden");
-  $("authSwitchText")?.classList.add("hidden");
-  $("passwordField")?.classList.remove("hidden");
-
-  const password = $("authPassword");
-  if (password) {
-    password.required = true;
-    password.value = "";
-    password.autocomplete = "new-password";
-    password.placeholder = "Digite sua nova senha";
+  if (mode === "signup") {
+    title.textContent = "Criar conta";
+    description.textContent = "Crie seu acesso ao ZAVEN HUB.";
+    submit.textContent = "Criar conta";
+    forgot?.classList.add("hidden");
+    switchText.innerHTML =
+      'Já tem uma conta? <button id="switchAuth" type="button">Entrar</button>';
   }
 
-  setText("authTitle", "Redefinir senha");
-  setText("authDescription", "Informe uma nova senha para sua conta.");
-  setText("authSubmit", "Salvar nova senha");
-  setAuthMessage("Digite uma nova senha com pelo menos 8 caracteres.");
+  if (mode === "recovery") {
+    title.textContent = "Redefinir senha";
+    description.textContent =
+      "Informe seu e-mail para receber o link de recuperação.";
+    submit.textContent = "Enviar link";
+    forgot?.classList.add("hidden");
+    switchText.innerHTML =
+      'Lembrou sua senha? <button id="switchAuth" type="button">Voltar ao login</button>';
+  }
+
+  if (mode === "new-password") {
+    title.textContent = "Nova senha";
+    description.textContent = "Defina uma nova senha para sua conta.";
+    submit.textContent = "Salvar nova senha";
+    forgot?.classList.add("hidden");
+    switchText.innerHTML = "";
+    if (password) password.required = true;
+  }
+
+  switchText?.classList.remove("hidden");
+  setMessage("");
 }
 
-$("switchAuth")?.addEventListener("click", () => {
-  setAuthMode("signup");
+$("authSwitchText")?.addEventListener("click", (event) => {
+  if (event.target.id !== "switchAuth") return;
+
+  setAuthMode(authMode === "login" ? "signup" : "login");
 });
 
-$("forgotPassword")?.addEventListener("click", async () => {
-  const email = $("authEmail")?.value.trim();
-
-  if (!email) {
-    setAuthMessage("Informe seu e-mail primeiro.", true);
-    $("authEmail")?.focus();
-    return;
-  }
-
-  const button = $("forgotPassword");
-  button.disabled = true;
-  setAuthMessage("Enviando solicitação...");
-
-  try {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin + window.location.pathname
-    });
-
-    if (error) throw error;
-
-    setAuthMessage("Se o endereço estiver cadastrado, você receberá um link para redefinir a senha.");
-  } catch (error) {
-    setAuthMessage(error.message || "Não foi possível solicitar a redefinição.", true);
-  } finally {
-    button.disabled = false;
-  }
+$("forgotPassword")?.addEventListener("click", () => {
+  setAuthMode("recovery");
 });
 
 $("authForm")?.addEventListener("submit", async (event) => {
@@ -283,65 +265,87 @@ $("authForm")?.addEventListener("submit", async (event) => {
   const name = $("authName")?.value.trim() || "";
   const button = $("authSubmit");
 
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    setAuthMessage("Digite um endereço de e-mail válido.", true);
+  if (!isValidEmail(email)) {
+    setMessage("Informe um endereço de e-mail válido.", true);
     return;
   }
 
   if (authMode !== "recovery" && password.length < 8) {
-    setAuthMessage("A senha precisa ter pelo menos 8 caracteres.", true);
+    setMessage("A senha precisa ter pelo menos 8 caracteres.", true);
     return;
   }
 
-  if (authMode === "signup" && !name) {
-    setAuthMessage("Informe seu nome.", true);
-    return;
-  }
-
-  setButtonLoading(button, true, "Processando...");
-  setAuthMessage("");
+  setLoading(button, true);
 
   try {
     if (authMode === "signup") {
+      if (!name) {
+        setMessage("Informe seu nome.", true);
+        return;
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          data: { full_name: name }
+          data: {
+            full_name: name
+          },
+          emailRedirectTo: window.location.origin + window.location.pathname
         }
       });
 
       if (error) throw error;
 
       if (data.session) {
-        showApp(data.session.user);
-        showToast("Conta criada com sucesso!");
+        showApp(data.user);
+        showToast("Conta criada com sucesso.");
       } else {
-        setAuthMessage("Cadastro iniciado. Confira seu e-mail para confirmar a conta.");
+        setMessage(
+          "Cadastro iniciado! Confira seu e-mail para confirmar a conta."
+        );
       }
-    } else if (authMode === "recovery" || recoveryMode) {
-      const { error } = await supabase.auth.updateUser({ password });
+
+      return;
+    }
+
+    if (authMode === "recovery") {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname
+      });
+
       if (error) throw error;
 
-      recoveryMode = false;
-      setAuthMode("login");
-      setAuthMessage("Senha atualizada. Agora entre com sua nova senha.");
-    } else {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
+      setMessage("Se o endereço estiver cadastrado, você receberá um link de recuperação.");
+      return;
+    }
+
+    if (authMode === "new-password") {
+      const { error } = await supabase.auth.updateUser({
         password
       });
 
       if (error) throw error;
 
-      showApp(data.user);
-      navigateTo("inicio");
-      showToast("Login realizado com sucesso!");
+      recoveryMode = false;
+      setAuthMode("login");
+      setMessage("Senha atualizada. Entre com sua nova senha.");
+      return;
     }
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+
+    showApp(data.user);
+    showToast("Login realizado.");
   } catch (error) {
-    setAuthMessage(error.message || "Ocorreu um erro. Tente novamente.", true);
+    setMessage(error.message || "Não foi possível concluir a operação.", true);
   } finally {
-    setButtonLoading(button, false);
+    setLoading(button, false);
   }
 });
 
@@ -355,38 +359,42 @@ $("logoutBtn")?.addEventListener("click", async () => {
 
   showAuthScreen();
   setAuthMode("login");
-  showToast("Sessão encerrada.");
+  showToast("Você saiu da conta.");
 });
 
+/* O listener é registrado antes da leitura da sessão. */
 supabase.auth.onAuthStateChange((event, session) => {
   if (event === "PASSWORD_RECOVERY") {
     showAuthScreen();
-    setRecoveryMode();
+    setAuthMode("new-password");
+    setMessage("Digite sua nova senha.");
     return;
   }
 
   if (session?.user) {
     showApp(session.user);
-  } else if (event === "SIGNED_OUT" || !session) {
+  } else {
     showAuthScreen();
   }
 });
 
 async function initializeAuth() {
-  try {
-    const { data, error } = await supabase.auth.getSession();
-    if (error) throw error;
+  updateAccountStatus("Conectando");
 
-    if (data.session?.user) {
-      showApp(data.session.user);
-    } else {
-      showAuthScreen();
-      setAuthMode("login");
-    }
-  } catch (error) {
+  const { data, error } = await supabase.auth.getSession();
+
+  if (error) {
     showAuthScreen();
-    setAuthMessage("Não foi possível verificar a sessão. Atualize a página.", true);
-    console.error("Erro ao inicializar autenticação:", error);
+    setAuthMode("login");
+    setMessage("Não foi possível verificar sua sessão.", true);
+    return;
+  }
+
+  if (data.session?.user) {
+    showApp(data.session.user);
+  } else {
+    showAuthScreen();
+    setAuthMode("login");
   }
 }
 
@@ -394,153 +402,151 @@ async function initializeAuth() {
    DESIGN STUDIO
 ========================================================= */
 
-const designInputs = [
+function wrapCanvasText(context, text, x, y, maxWidth, lineHeight, maxLines) {
+  const words = String(text).split(/\s+/);
+  let line = "";
+  let lines = 0;
+
+  for (const word of words) {
+    const testLine = line ? `${line} ${word}` : word;
+
+    if (context.measureText(testLine).width > maxWidth && line) {
+      context.fillText(line, x, y);
+      y += lineHeight;
+      lines++;
+
+      if (lines >= maxLines) return y;
+
+      line = word;
+    } else {
+      line = testLine;
+    }
+  }
+
+  if (line && lines < maxLines) {
+    context.fillText(line, x, y);
+    y += lineHeight;
+  }
+
+  return y;
+}
+
+function drawDesign() {
+  const canvas = $("designCanvas");
+  if (!canvas) return;
+
+  const formats = {
+    square: [1080, 1080],
+    portrait: [1080, 1350],
+    story: [1080, 1920]
+  };
+
+  const format = $("designFormat")?.value || "square";
+  const [width, height] = formats[format];
+
+  canvas.width = width;
+  canvas.height = height;
+
+  const context = canvas.getContext("2d");
+  const color = $("designColor")?.value || "#3478f6";
+
+  const brand = $("designBrand")?.value || "ZAVEN STUDIO";
+  const title = $("designTitle")?.value || "IDEIAS QUE VIRAM RESULTADOS";
+  const description = $("designDesc")?.value || "";
+  const highlight = $("designPrice")?.value || "CONHEÇA AGORA";
+
+  context.fillStyle = "#0a1220";
+  context.fillRect(0, 0, width, height);
+
+  const gradient = context.createRadialGradient(
+    width * 0.75, height * 0.25, 10,
+    width * 0.75, height * 0.25, width * 0.8
+  );
+
+  gradient.addColorStop(0, color);
+  gradient.addColorStop(1, "#0a1220");
+
+  context.globalAlpha = 0.34;
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, width, height);
+  context.globalAlpha = 1;
+
+  context.strokeStyle = color;
+  context.globalAlpha = 0.35;
+  context.lineWidth = 3;
+
+  context.beginPath();
+  context.arc(width * 0.82, height * 0.22, width * 0.19, 0, Math.PI * 2);
+  context.stroke();
+
+  context.beginPath();
+  context.arc(width * 0.82, height * 0.22, width * 0.27, 0, Math.PI * 2);
+  context.stroke();
+
+  context.globalAlpha = 1;
+
+  const margin = width * 0.09;
+
+  context.fillStyle = "#ffffff";
+  context.font = "700 34px Arial";
+  context.fillText(brand.toUpperCase(), margin, height * 0.15);
+
+  context.fillStyle = color;
+  context.fillRect(margin, height * 0.19, 95, 8);
+
+  context.fillStyle = "#ffffff";
+  context.font = `900 ${Math.round(width * 0.075)}px Arial`;
+
+  let titleY = height * 0.40;
+
+  titleY = wrapCanvasText(
+    context,
+    title.toUpperCase(),
+    margin,
+    titleY,
+    width - margin * 2,
+    width * 0.09,
+    4
+  );
+
+  context.fillStyle = "#b7c5da";
+  context.font = `${Math.round(width * 0.026)}px Arial`;
+
+  wrapCanvasText(
+    context,
+    description,
+    margin,
+    titleY + 35,
+    width - margin * 2,
+    width * 0.04,
+    4
+  );
+
+  const buttonY = height * 0.78;
+
+  context.fillStyle = color;
+  context.fillRect(margin, buttonY, width * 0.58, height * 0.075);
+
+  context.fillStyle = "#ffffff";
+  context.font = `700 ${Math.round(width * 0.026)}px Arial`;
+  context.fillText(highlight.toUpperCase(), margin + 25, buttonY + height * 0.048);
+
+  context.fillStyle = "#8192aa";
+  context.font = "500 22px Arial";
+  context.fillText("ZAVEN HUB", margin, height * 0.93);
+}
+
+[
   "designBrand",
   "designTitle",
   "designDesc",
   "designPrice",
   "designColor",
   "designFormat"
-];
-
-designInputs.forEach((id) => {
+].forEach((id) => {
   $(id)?.addEventListener("input", drawDesign);
   $(id)?.addEventListener("change", drawDesign);
 });
-
-function drawDesign() {
-  const canvas = $("designCanvas");
-  if (!canvas) return;
-
-  const context = canvas.getContext("2d");
-  const format = $("designFormat")?.value || "square";
-
-  const dimensions = {
-    square: [1080, 1080],
-    portrait: [1080, 1350],
-    story: [1080, 1920]
-  };
-
-  const [width, height] = dimensions[format] || dimensions.square;
-
-  canvas.width = width;
-  canvas.height = height;
-
-  const color = $("designColor")?.value || "#3478f6";
-  const brand = $("designBrand")?.value || "ZAVEN STUDIO";
-  const title = $("designTitle")?.value || "IDEIAS QUE VIRAM RESULTADOS";
-  const description = $("designDesc")?.value || "";
-  const highlight = $("designPrice")?.value || "CONHEÇA AGORA";
-
-  const gradient = context.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, "#0a1425");
-  gradient.addColorStop(0.55, "#102849");
-  gradient.addColorStop(1, "#080b12");
-
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, width, height);
-
-  const glow = context.createRadialGradient(
-    width * 0.78, height * 0.28, 10,
-    width * 0.78, height * 0.28, width * 0.7
-  );
-
-  glow.addColorStop(0, `${color}88`);
-  glow.addColorStop(1, `${color}00`);
-
-  context.fillStyle = glow;
-  context.fillRect(0, 0, width, height);
-
-  context.strokeStyle = `${color}66`;
-  context.lineWidth = 3;
-  context.strokeRect(45, 45, width - 90, height - 90);
-
-  const scale = width / 540;
-  const left = width * 0.105;
-
-  context.fillStyle = "#ffffff";
-  context.font = `800 ${30 * scale}px Inter, Arial`;
-  context.fillText(brand.toUpperCase().slice(0, 35), left, height * 0.19);
-
-  context.fillStyle = color;
-  context.fillRect(left, height * 0.225, 85 * scale, 7 * scale);
-
-  context.fillStyle = "#f2f6ff";
-  context.font = `900 ${58 * scale}px Inter, Arial`;
-
-  const words = title.toUpperCase().split(/\s+/);
-  const lines = [];
-  let line = "";
-
-  for (const word of words) {
-    const test = line ? `${line} ${word}` : word;
-    if (context.measureText(test).width > width * 0.78 && line) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = test;
-    }
-  }
-
-  if (line) lines.push(line);
-
-  let y = height * 0.40;
-  const lineHeight = 70 * scale;
-
-  lines.slice(0, 5).forEach((text) => {
-    context.fillText(text, left, y);
-    y += lineHeight;
-  });
-
-  context.fillStyle = "#b7c5da";
-  context.font = `400 ${25 * scale}px Inter, Arial`;
-
-  const descriptionLines = wrapCanvasText(
-    context,
-    description,
-    width * 0.78
-  );
-
-  descriptionLines.slice(0, 4).forEach((text, index) => {
-    context.fillText(text, left, y + 35 * scale + index * 38 * scale);
-  });
-
-  const buttonY = height * 0.79;
-  const buttonWidth = Math.min(width * 0.72, 540 * scale);
-
-  context.fillStyle = color;
-  context.beginPath();
-  context.roundRect(left, buttonY, buttonWidth, 78 * scale, 12 * scale);
-  context.fill();
-
-  context.fillStyle = "#ffffff";
-  context.font = `800 ${24 * scale}px Inter, Arial`;
-  context.fillText(highlight.toUpperCase(), left + 25 * scale, buttonY + 49 * scale);
-
-  context.fillStyle = "#8194b2";
-  context.font = `500 ${17 * scale}px Inter, Arial`;
-  context.fillText("ZAVEN HUB  ·  CRIATIVIDADE DIGITAL", left, height * 0.92);
-}
-
-function wrapCanvasText(context, text, maxWidth) {
-  const words = String(text).split(/\s+/);
-  const lines = [];
-  let line = "";
-
-  for (const word of words) {
-    const test = line ? `${line} ${word}` : word;
-
-    if (context.measureText(test).width > maxWidth && line) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = test;
-    }
-  }
-
-  if (line) lines.push(line);
-  return lines;
-}
 
 $("downloadDesign")?.addEventListener("click", () => {
   const canvas = $("designCanvas");
@@ -548,39 +554,34 @@ $("downloadDesign")?.addEventListener("click", () => {
 
   drawDesign();
 
-  canvas.toBlob((blob) => {
-    if (!blob) {
-      showToast("Não foi possível gerar a imagem.");
-      return;
-    }
+  const link = document.createElement("a");
+  link.download = "zaven-design.png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
 
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "zaven-design.png";
-    link.click();
-    URL.revokeObjectURL(url);
-
-    showToast("Arte exportada em PNG!");
-  }, "image/png");
+  showToast("Arte exportada em PNG.");
 });
 
 /* =========================================================
-   CONTADOR DE TEXTO
+   FERRAMENTAS — CONTADOR DE TEXTO
 ========================================================= */
 
 function updateTextCounter() {
   const text = $("counterText")?.value || "";
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
 
   setText("charCount", text.length);
+
+  const words = text.trim()
+    ? text.trim().split(/\s+/).length
+    : 0;
+
   setText("wordCount", words);
 }
 
 $("counterText")?.addEventListener("input", updateTextCounter);
 
 /* =========================================================
-   FORMATADOR JSON
+   FERRAMENTAS — JSON
 ========================================================= */
 
 function processJSON(minify = false) {
@@ -591,15 +592,15 @@ function processJSON(minify = false) {
 
   try {
     const parsed = JSON.parse(input);
-    const formatted = minify
+
+    result.textContent = minify
       ? JSON.stringify(parsed)
       : JSON.stringify(parsed, null, 2);
 
-    result.textContent = formatted;
-    showToast(minify ? "JSON compactado." : "JSON formatado.");
-  } catch (error) {
-    result.textContent = `JSON inválido: ${error.message}`;
-    showToast("Verifique a estrutura do JSON.");
+    result.style.color = "#91b9ff";
+  } catch {
+    result.textContent = "JSON inválido. Verifique a estrutura.";
+    result.style.color = "#ff9b9b";
   }
 }
 
@@ -607,8 +608,14 @@ $("formatJson")?.addEventListener("click", () => processJSON(false));
 $("minifyJson")?.addEventListener("click", () => processJSON(true));
 
 /* =========================================================
-   GERADOR DE PALETAS
+   FERRAMENTAS — PALETA DE CORES
 ========================================================= */
+
+function randomColor() {
+  return "#" + Math.floor(Math.random() * 16777215)
+    .toString(16)
+    .padStart(6, "0");
+}
 
 function generatePalette() {
   const palette = $("palette");
@@ -617,9 +624,7 @@ function generatePalette() {
   palette.replaceChildren();
 
   for (let index = 0; index < 5; index++) {
-    const color = "#" + Math.floor(Math.random() * 16777215)
-      .toString(16)
-      .padStart(6, "0");
+    const color = randomColor();
 
     const swatch = document.createElement("button");
     swatch.type = "button";
@@ -631,25 +636,25 @@ function generatePalette() {
     const label = document.createElement("span");
     label.textContent = color.toUpperCase();
 
-    swatch.appendChild(label);
+    swatch.append(label);
 
     swatch.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(color.toUpperCase());
-        showToast(`Cor ${color.toUpperCase()} copiada!`);
+        await navigator.clipboard.writeText(color);
+        showToast(`Cor ${color} copiada.`);
       } catch {
-        showToast(`Cor: ${color.toUpperCase()}`);
+        showToast("Não foi possível copiar a cor.");
       }
     });
 
-    palette.appendChild(swatch);
+    palette.append(swatch);
   }
 }
 
 $("newPalette")?.addEventListener("click", generatePalette);
 
 /* =========================================================
-   CALCULADORA
+   FERRAMENTAS — CALCULADORA
 ========================================================= */
 
 $("calculate")?.addEventListener("click", () => {
@@ -657,8 +662,8 @@ $("calculate")?.addEventListener("click", () => {
   const b = Number($("calcB")?.value);
   const operator = $("calcOp")?.value;
 
-  if ($("calcA")?.value === "" || $("calcB")?.value === "") {
-    setText("calcResult", "Preencha os dois números.");
+  if ($("calcA")?.value.trim() === "" || $("calcB")?.value.trim() === "") {
+    setText("calcResult", "Informe os dois números.");
     return;
   }
 
@@ -687,32 +692,38 @@ $("calculate")?.addEventListener("click", () => {
 
   setText(
     "calcResult",
-    `Resultado: ${Number(result.toFixed(10)).toLocaleString("pt-BR")}`
+    `Resultado: ${Number(result.toFixed(8))}`
   );
 });
 
 /* =========================================================
-   ESTIMADOR BUSINESS
+   BUSINESS — ESTIMADOR DE PROJETO
 ========================================================= */
 
 function calculateEstimate() {
-  const hours = safeNumber($("hours")?.value);
-  const rate = safeNumber($("hourRate")?.value);
-  const extra = safeNumber($("extraCost")?.value);
+  const hours = Number($("hours")?.value);
+  const rate = Number($("hourRate")?.value);
+  const extra = Number($("extraCost")?.value);
 
-  if (hours < 0 || rate < 0 || extra < 0) {
-    showToast("Os valores não podem ser negativos.");
+  if (
+    !Number.isFinite(hours) ||
+    !Number.isFinite(rate) ||
+    !Number.isFinite(extra) ||
+    hours < 0 ||
+    rate < 0 ||
+    extra < 0
+  ) {
+    setText("estimateTotal", "Valores inválidos");
     return;
   }
 
-  const total = (hours * rate) + extra;
-  setText("estimateTotal", formatCurrency(total));
+  setText("estimateTotal", formatCurrency(hours * rate + extra));
 }
 
 $("estimateBtn")?.addEventListener("click", calculateEstimate);
 
 /* =========================================================
-   CHECKLIST
+   BUSINESS — CHECKLIST
 ========================================================= */
 
 const CHECKLIST_KEY = "zaven_hub_checklist_v1";
@@ -721,23 +732,24 @@ function loadChecklist() {
   const checklist = $("checklist");
   if (!checklist) return;
 
-  let saved = [];
-
   try {
-    saved = JSON.parse(localStorage.getItem(CHECKLIST_KEY) || "[]");
+    const saved = JSON.parse(localStorage.getItem(CHECKLIST_KEY) || "[]");
+
+    checklist.querySelectorAll('input[type="checkbox"]').forEach((input, index) => {
+      input.checked = Boolean(saved[index]);
+
+      input.addEventListener("change", saveChecklist);
+    });
   } catch {
-    saved = [];
+    localStorage.removeItem(CHECKLIST_KEY);
   }
-
-  checklist.querySelectorAll('input[type="checkbox"]').forEach((input, index) => {
-    input.checked = Boolean(saved[index]);
-
-    input.addEventListener("change", saveChecklist);
-  });
 }
 
 function saveChecklist() {
-  const values = [...document.querySelectorAll("#checklist input")]
+  const checklist = $("checklist");
+  if (!checklist) return;
+
+  const values = [...checklist.querySelectorAll('input[type="checkbox"]')]
     .map((input) => input.checked);
 
   localStorage.setItem(CHECKLIST_KEY, JSON.stringify(values));
@@ -748,7 +760,6 @@ function saveChecklist() {
 ========================================================= */
 
 const NOTES_KEY = "zaven_hub_notes_v1";
-let notesSaveTimer = null;
 
 function loadNotes() {
   const notes = $("notesArea");
@@ -758,33 +769,31 @@ function loadNotes() {
   setText("saveState", "Pronto");
 }
 
+let notesSaveTimeout;
+
 $("notesArea")?.addEventListener("input", () => {
   setText("saveState", "Salvando...");
 
-  clearTimeout(notesSaveTimer);
+  clearTimeout(notesSaveTimeout);
 
-  notesSaveTimer = setTimeout(() => {
-    try {
-      localStorage.setItem(NOTES_KEY, $("notesArea").value);
-      setText("saveState", "Salvo");
-    } catch {
-      setText("saveState", "Não foi possível salvar");
-      showToast("O armazenamento do navegador está indisponível.");
-    }
+  notesSaveTimeout = setTimeout(() => {
+    localStorage.setItem(NOTES_KEY, $("notesArea").value);
+    setText("saveState", "Salvo");
   }, 350);
 });
 
 $("clearNotes")?.addEventListener("click", () => {
-  if (!confirm("Deseja realmente apagar todas as anotações?")) return;
+  if (!confirm("Deseja realmente apagar suas anotações?")) return;
 
   $("notesArea").value = "";
   localStorage.removeItem(NOTES_KEY);
-  setText("saveState", "Limpo");
+  setText("saveState", "Apagado");
   showToast("Anotações apagadas.");
 });
 
 $("downloadNotes")?.addEventListener("click", () => {
   const content = $("notesArea")?.value || "";
+
   const blob = new Blob([content], {
     type: "text/plain;charset=utf-8"
   });
@@ -801,47 +810,32 @@ $("downloadNotes")?.addEventListener("click", () => {
 });
 
 /* =========================================================
-   EMAIL MARKETING — MODELOS E PRÉ-VISUALIZAÇÃO
+   EMAIL MARKETING — PRÉ-VISUALIZAÇÃO
 ========================================================= */
 
-const campaignTemplates = {
+const templates = {
   blank: {
-    name: "",
     subject: "",
     body: ""
   },
   welcome: {
-    name: "Boas-vindas",
     subject: "Boas-vindas à ZAVEN HUB",
-    body: "Olá!\n\nSeja bem-vindo(a) à ZAVEN HUB.\n\nEstamos felizes por ter você conosco.\n\nEquipe ZAVEN HUB"
+    body: "Olá!\n\nSeja bem-vindo(a) à ZAVEN HUB.\n\nEstamos felizes por ter você conosco.\n\nAté breve,\nEquipe ZAVEN HUB"
   },
   update: {
-    name: "Atualização de novidades",
-    subject: "Confira as novidades da ZAVEN HUB",
-    body: "Olá!\n\nTemos novidades para compartilhar com você.\n\nAcompanhe as atualizações da ZAVEN HUB.\n\nEquipe ZAVEN HUB"
+    subject: "Tem novidades chegando!",
+    body: "Olá!\n\nTemos novidades para compartilhar com você.\n\nAcompanhe nossas atualizações para conhecer os próximos recursos.\n\nEquipe ZAVEN HUB"
   },
   announcement: {
-    name: "Comunicado",
     subject: "Comunicado importante",
-    body: "Olá!\n\nTemos um comunicado importante para compartilhar.\n\nObrigado por acompanhar a ZAVEN HUB.\n\nEquipe ZAVEN HUB"
+    body: "Olá!\n\nTemos um comunicado importante para compartilhar.\n\nAgradecemos sua atenção.\n\nEquipe ZAVEN HUB"
   }
 };
 
-$("campaignTemplate")?.addEventListener("change", () => {
-  const template = campaignTemplates[$("campaignTemplate").value];
-  if (!template) return;
-
-  $("campaignName").value = template.name;
-  $("campaignSubject").value = template.subject;
-  $("campaignBody").value = template.body;
-
-  updateCampaignPreview();
-});
-
 function updateCampaignPreview() {
-  const name = $("campaignName")?.value.trim();
-  const subject = $("campaignSubject")?.value.trim();
-  const body = $("campaignBody")?.value.trim();
+  const subject = $("campaignSubject")?.value.trim() || "";
+  const name = $("campaignName")?.value.trim() || "";
+  const body = $("campaignBody")?.value || "";
 
   setText("previewSubject", subject || "Assunto da campanha");
   setText("previewTitle", name || "Sua mensagem aparecerá aqui");
@@ -851,17 +845,24 @@ function updateCampaignPreview() {
   );
 }
 
+$("previewCampaign")?.addEventListener("click", updateCampaignPreview);
+
 ["campaignName", "campaignSubject", "campaignBody"].forEach((id) => {
   $(id)?.addEventListener("input", updateCampaignPreview);
 });
 
-$("previewCampaign")?.addEventListener("click", () => {
+$("campaignTemplate")?.addEventListener("change", () => {
+  const template = templates[$("campaignTemplate").value];
+  if (!template) return;
+
+  $("campaignSubject").value = template.subject;
+  $("campaignBody").value = template.body;
+
   updateCampaignPreview();
-  showToast("Pré-visualização atualizada.");
 });
 
 /* =========================================================
-   EMAIL MARKETING — CONSULTAS SUPABASE
+   EMAIL MARKETING — AUTORIZAÇÃO E SESSÃO
 ========================================================= */
 
 function requireUser() {
@@ -873,66 +874,45 @@ function requireUser() {
   return true;
 }
 
-function setEmailLoading(message = "Carregando...") {
-  $("campaignList").innerHTML = `<p class="hint">${escapeHTML(message)}</p>`;
-  $("contactList").innerHTML = `<p class="hint">${escapeHTML(message)}</p>`;
-}
-
-async function loadEmailData() {
-  if (!requireUser()) return;
-
-  setEmailLoading();
-
-  await Promise.all([
-    loadCampaigns(),
-    loadContacts()
-  ]);
-}
+/* =========================================================
+   EMAIL MARKETING — CAMPANHAS
+========================================================= */
 
 async function loadCampaigns() {
-  if (!currentUser) return;
+  if (!requireUser()) return;
 
-  const list = $("campaignList");
-
-  try {
-    const { data, error } = await supabase
-      .from("email_campaigns")
-      .select("id,user_id,name,subject,body,status,created_at,updated_at")
-      .eq("user_id", currentUser.id)
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-
-    const campaigns = data || [];
-
-    setText("emailCampaignCount", campaigns.length);
-    setText(
-      "emailDraftCount",
-      campaigns.filter((campaign) => campaign.status === "draft").length
-    );
-
-    renderCampaigns(campaigns);
-  } catch (error) {
-    console.error("Erro ao carregar campanhas:", error);
-    list.innerHTML = '<p class="hint">Não foi possível carregar as campanhas. Verifique as tabelas e as políticas RLS.</p>';
-  }
-}
-
-function renderCampaigns(campaigns) {
   const list = $("campaignList");
   if (!list) return;
 
-  list.replaceChildren();
+  list.textContent = "Carregando campanhas...";
 
-  if (!campaigns.length) {
-    const empty = document.createElement("p");
-    empty.className = "hint";
-    empty.textContent = "Nenhuma campanha salva ainda.";
-    list.appendChild(empty);
+  const { data, error } = await supabase
+    .from(CAMPAIGNS_TABLE)
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    list.textContent = "Não foi possível carregar as campanhas.";
+    console.error(error);
     return;
   }
 
-  campaigns.forEach((campaign) => {
+  list.replaceChildren();
+
+  if (!data?.length) {
+    list.textContent = "Nenhuma campanha salva ainda.";
+    setText("emailCampaignCount", "0");
+    setText("emailDraftCount", "0");
+    return;
+  }
+
+  setText("emailCampaignCount", data.length);
+  setText(
+    "emailDraftCount",
+    data.filter((campaign) => campaign.status === "draft").length
+  );
+
+  data.forEach((campaign) => {
     const row = document.createElement("div");
     row.className = "email-list-row";
 
@@ -940,51 +920,80 @@ function renderCampaigns(campaigns) {
     info.className = "email-row-info";
 
     const title = document.createElement("b");
-    title.textContent = campaign.name || "Campanha sem nome";
+    title.textContent = campaign.name;
 
     const subject = document.createElement("span");
-    subject.textContent = campaign.subject || "Sem assunto";
+    subject.textContent = campaign.subject;
 
     const status = document.createElement("small");
-    status.textContent = String(campaign.status || "draft").toUpperCase();
+    status.textContent = campaign.status === "draft" ? "RASCUNHO" : campaign.status.toUpperCase();
 
     info.append(title, subject, status);
 
     const actions = document.createElement("div");
     actions.className = "email-row-actions";
 
-    const editButton = document.createElement("button");
-    editButton.className = "secondary-btn";
-    editButton.type = "button";
-    editButton.textContent = "Editar";
-    editButton.addEventListener("click", () => editCampaign(campaign));
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "secondary-btn";
+    edit.textContent = "Editar";
 
-    const deleteButton = document.createElement("button");
-    deleteButton.className = "secondary-btn danger-btn";
-    deleteButton.type = "button";
-    deleteButton.textContent = "Excluir";
-    deleteButton.addEventListener("click", () => deleteCampaign(campaign.id));
+    edit.addEventListener("click", () => {
+      editingCampaignId = campaign.id;
 
-    actions.append(editButton, deleteButton);
+      $("campaignName").value = campaign.name;
+      $("campaignSubject").value = campaign.subject;
+      $("campaignBody").value = campaign.body;
+
+      $("saveCampaign").textContent = "Atualizar campanha";
+
+      updateCampaignPreview();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "secondary-btn danger-btn";
+    remove.textContent = "Excluir";
+
+    remove.addEventListener("click", async () => {
+      if (!confirm("Excluir esta campanha?")) return;
+
+      const { error } = await supabase
+        .from(CAMPAIGNS_TABLE)
+        .delete()
+        .eq("id", campaign.id);
+
+      if (error) {
+        showToast("Não foi possível excluir a campanha.");
+        console.error(error);
+        return;
+      }
+
+      showToast("Campanha excluída.");
+      await loadCampaigns();
+    });
+
+    actions.append(edit, remove);
     row.append(info, actions);
-    list.appendChild(row);
+    list.append(row);
   });
 }
 
-async function saveCampaign() {
+$("saveCampaign")?.addEventListener("click", async () => {
   if (!requireUser()) return;
 
-  const name = $("campaignName").value.trim();
-  const subject = $("campaignSubject").value.trim();
-  const body = $("campaignBody").value.trim();
+  const name = $("campaignName")?.value.trim() || "";
+  const subject = $("campaignSubject")?.value.trim() || "";
+  const body = $("campaignBody")?.value.trim() || "";
+  const button = $("saveCampaign");
 
   if (!name || !subject || !body) {
     showToast("Preencha o nome, o assunto e a mensagem.");
     return;
   }
 
-  const button = $("saveCampaign");
-  setButtonLoading(button, true, "Salvando...");
+  setLoading(button, true);
 
   const campaignData = {
     user_id: currentUser.id,
@@ -1000,147 +1009,74 @@ async function saveCampaign() {
 
     if (editingCampaignId) {
       result = await supabase
-        .from("email_campaigns")
+        .from(CAMPAIGNS_TABLE)
         .update(campaignData)
-        .eq("id", editingCampaignId)
-        .eq("user_id", currentUser.id)
-        .select()
-        .single();
+        .eq("id", editingCampaignId);
     } else {
       result = await supabase
-        .from("email_campaigns")
-        .insert({
-          ...campaignData,
-          created_at: new Date().toISOString()
-        })
-        .select()
-        .single();
+        .from(CAMPAIGNS_TABLE)
+        .insert(campaignData);
     }
 
     if (result.error) throw result.error;
 
-    resetCampaignEditor();
+    editingCampaignId = null;
+
+    $("campaignName").value = "";
+    $("campaignSubject").value = "";
+    $("campaignBody").value = "";
+    $("saveCampaign").textContent = "Salvar rascunho";
+
+    updateCampaignPreview();
+
+    showToast("Campanha salva.");
     await loadCampaigns();
-
-    showToast("Rascunho salvo com sucesso!");
   } catch (error) {
-    console.error("Erro ao salvar campanha:", error);
-    showToast(`Erro ao salvar: ${error.message || "verifique o Supabase."}`);
+    console.error(error);
+    showToast("Erro ao salvar campanha.");
   } finally {
-    setButtonLoading(button, false);
+    setLoading(button, false, "Salvar rascunho");
+    if (editingCampaignId === null) {
+      button.textContent = "Salvar rascunho";
+    }
   }
-}
-
-$("saveCampaign")?.addEventListener("click", saveCampaign);
-
-function editCampaign(campaign) {
-  editingCampaignId = campaign.id;
-
-  $("campaignName").value = campaign.name || "";
-  $("campaignSubject").value = campaign.subject || "";
-  $("campaignBody").value = campaign.body || "";
-
-  $("campaignTemplate").value = "blank";
-  $("cancelCampaignEdit")?.classList.remove("hidden");
-
-  setText("saveCampaign", "Atualizar rascunho");
-
-  updateCampaignPreview();
-  $("campaignName")?.focus();
-
-  showToast("Campanha carregada para edição.");
-}
-
-function resetCampaignEditor() {
-  editingCampaignId = null;
-
-  $("campaignName").value = "";
-  $("campaignSubject").value = "";
-  $("campaignBody").value = "";
-  $("campaignTemplate").value = "blank";
-
-  $("cancelCampaignEdit")?.classList.add("hidden");
-  setText("saveCampaign", "Salvar rascunho");
-
-  updateCampaignPreview();
-}
-
-$("cancelCampaignEdit")?.addEventListener("click", () => {
-  resetCampaignEditor();
-  showToast("Edição cancelada.");
 });
 
-async function deleteCampaign(id) {
-  if (!requireUser()) return;
-  if (!confirm("Deseja excluir esta campanha?")) return;
-
-  try {
-    const { error } = await supabase
-      .from("email_campaigns")
-      .delete()
-      .eq("id", id)
-      .eq("user_id", currentUser.id);
-
-    if (error) throw error;
-
-    if (editingCampaignId === id) {
-      resetCampaignEditor();
-    }
-
-    await loadCampaigns();
-    showToast("Campanha excluída.");
-  } catch (error) {
-    console.error("Erro ao excluir campanha:", error);
-    showToast("Não foi possível excluir a campanha.");
-  }
-}
-
-$("refreshCampaigns")?.addEventListener("click", loadEmailData);
+$("refreshCampaigns")?.addEventListener("click", loadCampaigns);
 
 /* =========================================================
    EMAIL MARKETING — CONTATOS
 ========================================================= */
 
 async function loadContacts() {
-  if (!currentUser) return;
+  if (!requireUser()) return;
 
-  const list = $("contactList");
-
-  try {
-    const { data, error } = await supabase
-      .from("email_contacts")
-      .select("id,user_id,name,email,consent,created_at")
-      .eq("user_id", currentUser.id)
-      .eq("consent", true)
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-
-    const contacts = data || [];
-    setText("emailContactCount", contacts.length);
-
-    renderContacts(contacts);
-  } catch (error) {
-    console.error("Erro ao carregar contatos:", error);
-    list.innerHTML = '<p class="hint">Não foi possível carregar os contatos. Verifique a tabela e as políticas RLS.</p>';
-  }
-}
-
-function renderContacts(contacts) {
   const list = $("contactList");
   if (!list) return;
 
-  list.replaceChildren();
+  list.textContent = "Carregando contatos...";
 
-  if (!contacts.length) {
-    const empty = document.createElement("p");
-    empty.className = "hint";
-    empty.textContent = "Nenhum contato cadastrado.";
-    list.appendChild(empty);
+  const { data, error } = await supabase
+    .from(CONTACTS_TABLE)
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    list.textContent = "Não foi possível carregar os contatos.";
+    console.error(error);
     return;
   }
 
-  contacts.forEach((contact) => {
+  list.replaceChildren();
+
+  setText("emailContactCount", data?.length || 0);
+
+  if (!data?.length) {
+    list.textContent = "Nenhum contato cadastrado.";
+    return;
+  }
+
+  data.forEach((contact) => {
     const row = document.createElement("div");
     row.className = "email-list-row";
 
@@ -1154,18 +1090,35 @@ function renderContacts(contacts) {
     email.textContent = contact.email;
 
     const consent = document.createElement("small");
-    consent.textContent = "CONSENTIMENTO REGISTRADO";
+    consent.textContent = contact.consent ? "CONSENTIMENTO REGISTRADO" : "SEM CONSENTIMENTO";
 
     info.append(name, email, consent);
 
     const remove = document.createElement("button");
-    remove.className = "secondary-btn danger-btn";
     remove.type = "button";
+    remove.className = "secondary-btn danger-btn";
     remove.textContent = "Remover";
-    remove.addEventListener("click", () => deleteContact(contact.id));
+
+    remove.addEventListener("click", async () => {
+      if (!confirm("Remover este contato?")) return;
+
+      const { error } = await supabase
+        .from(CONTACTS_TABLE)
+        .delete()
+        .eq("id", contact.id);
+
+      if (error) {
+        showToast("Não foi possível remover o contato.");
+        console.error(error);
+        return;
+      }
+
+      showToast("Contato removido.");
+      await loadContacts();
+    });
 
     row.append(info, remove);
-    list.appendChild(row);
+    list.append(row);
   });
 }
 
@@ -1174,87 +1127,78 @@ $("emailContactForm")?.addEventListener("submit", async (event) => {
 
   if (!requireUser()) return;
 
-  const name = $("contactName").value.trim();
-  const email = $("contactEmail").value.trim().toLowerCase();
-  const consent = $("contactConsent").checked;
-  const submitButton = event.currentTarget.querySelector('button[type="submit"]');
+  const name = $("contactName")?.value.trim() || "";
+  const email = $("contactEmail")?.value.trim().toLowerCase() || "";
+  const consent = $("contactConsent")?.checked || false;
+  const button = event.submitter;
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    showToast("Digite um endereço de e-mail válido.");
+  if (!isValidEmail(email)) {
+    showToast("Informe um e-mail válido.");
     return;
   }
 
   if (!consent) {
-    showToast("Confirme que existe autorização para contato.");
+    showToast("É necessário confirmar o consentimento.");
     return;
   }
 
-  setButtonLoading(submitButton, true, "Adicionando...");
+  setLoading(button, true);
 
   try {
     const { error } = await supabase
-      .from("email_contacts")
+      .from(CONTACTS_TABLE)
       .insert({
         user_id: currentUser.id,
-        name: name || null,
+        name,
         email,
-        consent: true,
-        created_at: new Date().toISOString()
+        consent: true
       });
 
     if (error) throw error;
 
     $("emailContactForm").reset();
 
+    showToast("Contato adicionado.");
     await loadContacts();
-    showToast("Contato adicionado com sucesso!");
   } catch (error) {
-    console.error("Erro ao adicionar contato:", error);
+    console.error(error);
 
     if (error.code === "23505") {
-      showToast("Este contato já está cadastrado.");
+      showToast("Este e-mail já está cadastrado.");
     } else {
-      showToast(`Não foi possível adicionar: ${error.message || "verifique o Supabase."}`);
+      showToast("Não foi possível adicionar o contato.");
     }
   } finally {
-    setButtonLoading(submitButton, false);
+    setLoading(button, false, "Adicionar contato");
   }
 });
 
-async function deleteContact(id) {
-  if (!requireUser()) return;
-  if (!confirm("Deseja remover este contato da sua lista?")) return;
+/* =========================================================
+   EMAIL MARKETING — CARREGAMENTO GERAL
+========================================================= */
 
-  try {
-    const { error } = await supabase
-      .from("email_contacts")
-      .delete()
-      .eq("id", id)
-      .eq("user_id", currentUser.id);
+async function loadEmailData() {
+  if (!currentUser) return;
 
-    if (error) throw error;
-
-    await loadContacts();
-    showToast("Contato removido.");
-  } catch (error) {
-    console.error("Erro ao remover contato:", error);
-    showToast("Não foi possível remover o contato.");
-  }
+  await Promise.all([
+    loadCampaigns(),
+    loadContacts()
+  ]);
 }
 
 /* =========================================================
    INICIALIZAÇÃO
 ========================================================= */
 
-function initializeInterface() {
-  generatePalette();
+function initializeModules() {
   drawDesign();
   updateTextCounter();
-  updateCampaignPreview();
+  generatePalette();
   calculateEstimate();
   loadNotes();
   loadChecklist();
+  updateCampaignPreview();
 }
 
-initializeInterface();
+initializeModules();
 initializeAuth();

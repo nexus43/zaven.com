@@ -53,7 +53,7 @@ button {
 }
 
 .app-shell{
-  background: linear-gradient(to right, rgb(46, 0, 58), rgb(77, 1, 201));
+  background: linear-gradient(to right, rgb(46, 0, 58), rgb(46, 1, 119));
   height: 700px;
   border-radius: 15px;
 }

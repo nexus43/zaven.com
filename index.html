@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -6,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#080b12">
   <meta name="description" content="ZAVEN HUB — ferramentas digitais em um só lugar.">
-  <title>Zaven</title>
-  <link rel="icon" type="image/png" href="https://favicons.spoons.fyi/icons/dark/sans/Z.png">
+  <title>ZAVEN HUB — Central digital</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -27,7 +25,7 @@
         <button class="nav-item" data-page="notes"><span>▧</span> Bloco de notas</button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="local-status"><i></i><span>Aplicativo local ativo</span></div>
+        <div class="local-status"><i></i><span>Aplicativo ativo</span></div>
         <p>Versão 1.0 · ZAVEN HUB</p>
       </div>
     </aside>
@@ -49,11 +47,7 @@
             <div class="eyebrow"><span></span> SUA CENTRAL DIGITAL</div>
             <h1>Bem-vindo ao <em>ZAVEN HUB.</em></h1>
             <p>Um espaço para criar, organizar e trabalhar com ferramentas digitais. Tudo em uma interface.</p>
-            <a href="#page-tools" class="primary-btn tool-link" data-go="tools"><img class="tool-hammer-icon" src="https://img.icons8.com/ios-filled/50/hammer.png" alt="Martelo"> Explorar ferramentas</a>
-            <a href="https://discord.gg/vfTBXDhw8S" class="primary-btn discord-btn" target="_blank" rel="noopener noreferrer">
-            <img src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/discord.svg" alt="Discord">
-             Nosso Discord
-             </a>
+            <button class="primary-btn" data-go="tools">Explorar ferramentas <b>↗</b></button>
           </div>
           <div class="hero-art">
             <div class="orbit orbit-one"></div>
@@ -96,6 +90,7 @@
 
         <div class="notice">
           <span>i</span>
+          <p><b>Sobre seus dados:</b> este projeto salva algumas informações apenas neste navegador. Não use para guardar senhas, documentos, dados de clientes ou informações confidenciais.</p>
         </div>
       </section>
 
@@ -105,6 +100,7 @@
           <h1>Design <em>Studio</em></h1>
           <p>Monte uma arte simples e exporte como imagem PNG.</p>
         </div>
+
         <div class="design-layout">
           <div class="panel editor-panel">
             <h3>Conteúdo da arte</h3>
@@ -113,13 +109,16 @@
             <label>Descrição<textarea id="designDesc" rows="3" maxlength="130">Apresente seu projeto com uma comunicação visual moderna.</textarea></label>
             <label>Texto de destaque<input id="designPrice" value="CONHEÇA AGORA" maxlength="25"></label>
             <label>Cor principal<input id="designColor" type="color" value="#3478f6"></label>
-            <label>Formato<select id="designFormat">
-              <option value="square">Quadrado · 1080 × 1080</option>
-              <option value="portrait">Retrato · 1080 × 1350</option>
-              <option value="story">Story · 1080 × 1920</option>
-            </select></label>
+            <label>Formato
+              <select id="designFormat">
+                <option value="square">Quadrado · 1080 × 1080</option>
+                <option value="portrait">Retrato · 1080 × 1350</option>
+                <option value="story">Story · 1080 × 1920</option>
+              </select>
+            </label>
             <button class="primary-btn full" id="downloadDesign">Baixar arte PNG ↓</button>
           </div>
+
           <div class="panel preview-panel">
             <div class="preview-top"><b>PRÉ-VISUALIZAÇÃO</b><span>AO VIVO</span></div>
             <canvas id="designCanvas" width="540" height="540"></canvas>
@@ -134,33 +133,101 @@
           <h1>Ferramentas</h1>
           <p>Pequenos utilitários para tarefas do dia a dia.</p>
         </div>
+
         <div class="tool-grid">
           <article class="panel tool-card">
-            <div class="tool-title"><span class="module-icon blue">T</span><div><h3>Contador de texto</h3><small>PALAVRAS E CARACTERES</small></div></div>
+            <div class="tool-title">
+              <span class="module-icon blue">T</span>
+              <div><h3>Contador de texto</h3><small>PALAVRAS E CARACTERES</small></div>
+            </div>
             <textarea id="counterText" rows="5" placeholder="Digite ou cole seu texto aqui..."></textarea>
-            <div class="stats"><span><b id="charCount">0</b> caracteres</span><span><b id="wordCount">0</b> palavras</span></div>
+            <div class="stats">
+              <span><b id="charCount">0</b> caracteres</span>
+              <span><b id="wordCount">0</b> palavras</span>
+            </div>
           </article>
+
           <article class="panel tool-card">
-            <div class="tool-title"><span class="module-icon violet">{ }</span><div><h3>Formatador JSON</h3><small>VALIDAR E ORGANIZAR</small></div></div>
+            <div class="tool-title">
+              <span class="module-icon violet">{ }</span>
+              <div><h3>Formatador JSON</h3><small>VALIDAR E ORGANIZAR</small></div>
+            </div>
             <textarea id="jsonInput" rows="5" placeholder='{"projeto":"ZAVEN","ativo":true}'></textarea>
-            <div class="button-row"><button class="secondary-btn" id="formatJson">Formatar JSON</button><button class="secondary-btn" id="minifyJson">Compactar</button></div>
+            <div class="button-row">
+              <button class="secondary-btn" id="formatJson">Formatar JSON</button>
+              <button class="secondary-btn" id="minifyJson">Compactar</button>
+            </div>
             <p class="result" id="jsonResult">O resultado aparecerá aqui.</p>
           </article>
+
           <article class="panel tool-card">
-            <div class="tool-title"><span class="module-icon green">#</span><div><h3>Gerador de cores</h3><small>PALETA ALEATÓRIA</small></div></div>
+            <div class="tool-title">
+              <span class="module-icon green">#</span>
+              <div><h3>Gerador de cores</h3><small>PALETA ALEATÓRIA</small></div>
+            </div>
             <div class="palette" id="palette"></div>
             <button class="secondary-btn" id="newPalette">Gerar nova paleta</button>
           </article>
+
           <article class="panel tool-card">
-            <div class="tool-title"><span class="module-icon cyan">∑</span><div><h3>Calculadora</h3><small>OPERAÇÕES BÁSICAS</small></div></div>
+            <div class="tool-title">
+              <span class="module-icon cyan">∑</span>
+              <div><h3>Calculadora</h3><small>OPERAÇÕES BÁSICAS</small></div>
+            </div>
             <input id="calcA" type="number" placeholder="Primeiro número">
             <select id="calcOp">
-              <option value="+">Somar (+)</option><option value="-">Subtrair (−)</option>
-              <option value="*">Multiplicar (×)</option><option value="/">Dividir (÷)</option>
+              <option value="+">Somar (+)</option>
+              <option value="-">Subtrair (−)</option>
+              <option value="*">Multiplicar (×)</option>
+              <option value="/">Dividir (÷)</option>
             </select>
             <input id="calcB" type="number" placeholder="Segundo número">
             <button class="secondary-btn" id="calculate">Calcular</button>
             <p class="result" id="calcResult">Resultado: —</p>
+          </article>
+
+          <!-- NOVA FERRAMENTA: GERADOR DE NICKS -->
+          <article class="panel tool-card">
+            <div class="tool-title">
+              <span class="module-icon violet">@</span>
+              <div><h3>Gerador de nick</h3><small>NOMES DE USUÁRIO ALEATÓRIOS</small></div>
+            </div>
+            <p class="tool-description">Gere ideias de nomes para perfis, jogos e projetos.</p>
+            <div class="generated-output">
+              <input id="nickResult" type="text" value="ZavenNova" readonly aria-label="Nick gerado">
+            </div>
+            <div class="button-row">
+              <button class="primary-btn" id="generateNick" type="button">Gerar nick</button>
+              <button class="secondary-btn" id="copyNick" type="button">Copiar</button>
+            </div>
+          </article>
+
+          <!-- NOVA FERRAMENTA: GERADOR DE SENHAS -->
+          <article class="panel tool-card">
+            <div class="tool-title">
+              <span class="module-icon green">⌑</span>
+              <div><h3>Gerador de senha</h3><small>SENHAS ALEATÓRIAS FORTES</small></div>
+            </div>
+            <label class="tool-option-label" for="passwordLength">
+              Comprimento da senha
+              <span id="passwordLengthValue">20 caracteres</span>
+            </label>
+            <input id="passwordLength" class="range-input" type="range" min="8" max="64" value="20">
+            <div class="password-options">
+              <label><input id="passwordUpper" type="checkbox" checked> Maiúsculas</label>
+              <label><input id="passwordLower" type="checkbox" checked> Minúsculas</label>
+              <label><input id="passwordNumbers" type="checkbox" checked> Números</label>
+              <label><input id="passwordSymbols" type="checkbox" checked> Símbolos</label>
+            </div>
+            <div class="generated-output password-output">
+              <input id="passwordResult" type="password" value="" readonly autocomplete="off" aria-label="Senha gerada">
+              <button class="visibility-btn" id="togglePasswordVisibility" type="button" aria-label="Mostrar senha">◉</button>
+            </div>
+            <div class="button-row">
+              <button class="primary-btn" id="generatePassword" type="button">Gerar senha</button>
+              <button class="secondary-btn" id="copyPassword" type="button">Copiar</button>
+            </div>
+            <p class="hint">A senha é gerada neste navegador. Ela não é enviada nem salva no Supabase.</p>
           </article>
         </div>
       </section>
@@ -173,15 +240,26 @@
         </div>
         <div class="business-grid">
           <article class="panel">
-            <div class="tool-title"><span class="module-icon green">R$</span><div><h3>Estimador de projeto</h3><small>SIMULAÇÃO DE VALORES</small></div></div>
+            <div class="tool-title">
+              <span class="module-icon green">R$</span>
+              <div><h3>Estimador de projeto</h3><small>SIMULAÇÃO DE VALORES</small></div>
+            </div>
             <label>Horas estimadas<input id="hours" type="number" min="0" step="0.5" value="5"></label>
             <label>Valor por hora (R$)<input id="hourRate" type="number" min="0" step="0.01" value="25"></label>
             <label>Custos adicionais (R$)<input id="extraCost" type="number" min="0" step="0.01" value="0"></label>
             <button class="primary-btn full" id="estimateBtn">Calcular estimativa</button>
-            <div class="estimate"><small>VALOR ESTIMADO</small><strong id="estimateTotal">R$ 125,00</strong><span>Simulação, não é orçamento profissional.</span></div>
+            <div class="estimate">
+              <small>VALOR ESTIMADO</small>
+              <strong id="estimateTotal">R$ 125,00</strong>
+              <span>Simulação, não é orçamento profissional.</span>
+            </div>
           </article>
+
           <article class="panel">
-            <div class="tool-title"><span class="module-icon blue">✓</span><div><h3>Checklist de projeto</h3><small>ORGANIZE AS ETAPAS</small></div></div>
+            <div class="tool-title">
+              <span class="module-icon blue">✓</span>
+              <div><h3>Checklist de projeto</h3><small>ORGANIZE AS ETAPAS</small></div>
+            </div>
             <div class="checklist" id="checklist">
               <label><input type="checkbox"> Definir objetivo do projeto</label>
               <label><input type="checkbox"> Planejar as páginas e funções</label>
@@ -209,12 +287,31 @@
           <div class="shield">◇</div>
         </div>
         <div class="lesson-grid">
-          <article class="panel lesson"><span class="lesson-number">01 / CONTAS</span><h3>Senhas fortes</h3><p>Use senhas longas e únicas. Um gerenciador de senhas confiável ajuda a não repetir a mesma senha.</p></article>
-          <article class="panel lesson"><span class="lesson-number">02 / ACESSO</span><h3>Autenticação em duas etapas</h3><p>Ative a verificação em duas etapas sempre que o serviço oferecer essa opção.</p></article>
-          <article class="panel lesson"><span class="lesson-number">03 / NAVEGAÇÃO</span><h3>Links suspeitos</h3><p>Confira o endereço do site antes de entrar. Não abra anexos inesperados nem informe códigos recebidos.</p></article>
-          <article class="panel lesson"><span class="lesson-number">04 / PRIVACIDADE</span><h3>Dados pessoais</h3><p>Compartilhe o mínimo necessário. Nunca publique documentos, endereços, senhas ou dados privados de outras pessoas.</p></article>
+          <article class="panel lesson">
+            <span class="lesson-number">01 / CONTAS</span>
+            <h3>Senhas fortes</h3>
+            <p>Use senhas longas e únicas. Um gerenciador de senhas confiável ajuda a não repetir a mesma senha.</p>
+          </article>
+          <article class="panel lesson">
+            <span class="lesson-number">02 / ACESSO</span>
+            <h3>Autenticação em duas etapas</h3>
+            <p>Ative a verificação em duas etapas sempre que o serviço oferecer essa opção.</p>
+          </article>
+          <article class="panel lesson">
+            <span class="lesson-number">03 / NAVEGAÇÃO</span>
+            <h3>Links suspeitos</h3>
+            <p>Confira o endereço do site antes de entrar. Não abra anexos inesperados nem informe códigos recebidos.</p>
+          </article>
+          <article class="panel lesson">
+            <span class="lesson-number">04 / PRIVACIDADE</span>
+            <h3>Dados pessoais</h3>
+            <p>Compartilhe o mínimo necessário. Nunca publique documentos, endereços, senhas ou dados privados de outras pessoas.</p>
+          </article>
         </div>
-        <div class="notice"><span>!</span><p><b>Laboratório educativo:</b> esta versão não faz varreduras, testes de invasão ou verificações em sites de terceiros. Pratique apenas em ambientes próprios e autorizados.</p></div>
+        <div class="notice">
+          <span>!</span>
+          <p><b>Laboratório educativo:</b> esta versão não faz varreduras, testes de invasão ou verificações em sites de terceiros. Pratique apenas em ambientes próprios e autorizados.</p>
+        </div>
       </section>
 
       <section class="page" id="page-notes">
@@ -239,117 +336,11 @@
       <footer class="footer">
         <span>© 2026 ZAVEN HUB</span>
         <span>FEITO PARA CRIAR • APRENDER • ORGANIZAR</span>
-        <p>Contato: fm517386@gmail.com</p>
-        <nav class="footer-legal" aria-label="Informações legais">
-          <button type="button" data-legal-open="terms">Termos de Uso</button>
-          <span>·</span>
-          <button type="button" data-legal-open="privacy">Política de Privacidade</button>
-        </nav>
       </footer>
     </main>
   </div>
 
-  <!-- JANELA DE TERMOS E PRIVACIDADE -->
-  <section class="legal-overlay hidden" id="legalOverlay" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
-    <div class="legal-modal">
-      <div class="legal-header">
-        <div>
-          <div class="eyebrow">ZAVEN HUB / INFORMAÇÕES</div>
-          <h2 id="legalTitle">Termos de Uso</h2>
-        </div>
-        <button type="button" class="legal-close" id="closeLegal" aria-label="Fechar">×</button>
-      </div>
-
-      <div class="legal-tabs">
-        <button type="button" class="legal-tab active" data-legal-tab="terms">Termos de Uso</button>
-        <button type="button" class="legal-tab" data-legal-tab="privacy">Privacidade</button>
-      </div>
-
-      <div class="legal-content" id="legalTerms">
-        <p class="legal-updated">Última atualização: 16 de dezembro de 2026 · Versão 1.0</p>
-
-        <h3>1. Sobre o ZAVEN HUB</h3>
-        <p>O ZAVEN HUB é uma plataforma que reúne ferramentas digitais para criação, organização, produtividade e aprendizado. Os recursos disponíveis podem ser modificados, atualizados ou descontinuados.</p>
-
-        <h3>2. Cadastro e conta</h3>
-        <p>Para acessar a área restrita, é necessário criar uma conta com um endereço de e-mail válido e uma senha. O usuário deve fornecer informações verdadeiras e manter a segurança de suas credenciais.</p>
-        <p>Não compartilhe sua senha, códigos de confirmação ou links privados de acesso. Caso suspeite de uso não autorizado, procure o responsável pela plataforma.</p>
-
-        <h3>3. Uso permitido</h3>
-        <p>O usuário concorda em utilizar o ZAVEN HUB de forma legal, respeitosa e segura. Não é permitido utilizar a plataforma para fraudes, golpes, violação de privacidade, distribuição de conteúdo ilegal ou tentativa de prejudicar sistemas e pessoas.</p>
-        <p>O Security Lab é exclusivamente educativo. Qualquer atividade prática deve ocorrer apenas em sistemas próprios ou com autorização expressa de seu responsável.</p>
-
-        <h3>4. Ferramentas e arquivos</h3>
-        <p>As ferramentas podem realizar processamento diretamente no navegador. O usuário é responsável por conferir os resultados antes de utilizá-los. A exportação de imagens e arquivos é iniciada pelo próprio usuário.</p>
-        <p>O bloco de notas desta versão utiliza o armazenamento local do navegador. As anotações não são sincronizadas automaticamente com a conta e podem ser perdidas se os dados do navegador forem apagados.</p>
-
-        <h3>5. Disponibilidade</h3>
-        <p>O ZAVEN HUB é fornecido conforme sua disponibilidade. Podem ocorrer interrupções para manutenção, atualizações ou por problemas técnicos de serviços externos, incluindo o provedor de autenticação.</p>
-
-        <h3>6. Planos e pagamentos</h3>
-        <p>Os recursos e condições de planos pagos, caso sejam disponibilizados, deverão ser apresentados de forma clara antes de qualquer contratação, incluindo preço, duração, renovação, cancelamento e condições de teste gratuito.</p>
-        <p>Nenhum pagamento deve ser realizado com base apenas nesta versão dos termos. As condições comerciais deverão ser atualizadas e revisadas antes da ativação de assinaturas.</p>
-
-        <h3>7. Suspensão e encerramento</h3>
-        <p>O acesso poderá ser limitado quando houver indícios de uso indevido, risco à segurança ou violação destes termos, respeitando a legislação aplicável e os direitos do usuário.</p>
-        <p>O usuário pode deixar de utilizar a plataforma. Para solicitar a exclusão de uma conta ou informações associadas, deverá utilizar um canal de contato oficial que seja disponibilizado pelo responsável pelo ZAVEN HUB.</p>
-
-        <h3>8. Limites e responsabilidades</h3>
-        <p>As ferramentas são oferecidas para apoio e aprendizado. Elas não substituem avaliação profissional, orientação especializada ou conferência humana. O usuário deve manter cópias dos arquivos importantes e evitar inserir informações confidenciais.</p>
-
-        <h3>9. Alterações destes termos</h3>
-        <p>Estes termos podem ser atualizados para refletir mudanças no serviço ou na legislação. A versão e a data da atualização serão indicadas nesta janela.</p>
-
-        <h3>10. Contato</h3>
-        <p>Antes da publicação, o responsável pelo ZAVEN HUB deverá inserir aqui um endereço de contato válido para dúvidas, solicitações e reclamações relacionadas à plataforma.</p>
-
-        <p class="legal-warning">Este é um modelo inicial de termos. O responsável pela plataforma deve revisar e completar as informações antes de disponibilizar o serviço ao público.</p>
-      </div>
-
-      <div class="legal-content hidden" id="legalPrivacy">
-        <p class="legal-updated">Última atualização: 16 de dezembro de 2026 · Versão 1.0</p>
-
-        <h3>1. Privacidade</h3>
-        <p>O ZAVEN HUB busca tratar informações pessoais com cuidado e transparência. Esta política explica quais informações podem ser utilizadas durante o acesso à plataforma e para quais finalidades.</p>
-
-        <h3>2. Informações de cadastro</h3>
-        <p>Ao criar uma conta, são solicitados nome, endereço de e-mail e senha. A autenticação é realizada por meio do Supabase Auth. A senha é enviada ao serviço de autenticação para processamento seguro e não deve ser armazenada pelo site em texto aberto.</p>
-
-        <h3>3. Informações armazenadas no navegador</h3>
-        <p>O bloco de notas utiliza o armazenamento local do navegador neste dispositivo. Essas anotações não são enviadas automaticamente ao Supabase nesta versão.</p>
-        <p>As ferramentas de design, contador de texto, formatador JSON, gerador de cores e calculadora realizam suas operações no navegador. Os conteúdos inseridos nelas não são enviados automaticamente pelo código atual.</p>
-
-        <h3>4. Finalidades do tratamento</h3>
-        <p>As informações de conta são utilizadas para criar e autenticar o acesso, manter a sessão e permitir a utilização da área restrita. Informações técnicas podem ser processadas pelos serviços necessários para disponibilizar a plataforma.</p>
-
-        <h3>5. Serviços externos</h3>
-        <p>A autenticação utiliza a infraestrutura do Supabase. O uso desse serviço envolve o tratamento de informações conforme as configurações do projeto e as políticas do próprio fornecedor.</p>
-
-        <h3>6. Compartilhamento</h3>
-        <p>O responsável pelo ZAVEN HUB não deve comercializar informações pessoais dos usuários. Dados poderão ser tratados por fornecedores necessários ao funcionamento do serviço ou compartilhados quando houver obrigação legal, respeitando a legislação aplicável.</p>
-
-        <h3>7. Segurança</h3>
-        <p>São recomendadas medidas técnicas e administrativas para proteger as informações contra acessos não autorizados, perda ou uso indevido. Nenhum sistema conectado à internet pode ter segurança absoluta.</p>
-
-        <h3>8. Direitos do titular</h3>
-        <p>Nos termos da legislação aplicável, o titular pode solicitar informações sobre o tratamento de seus dados, acesso, correção, atualização e, quando cabível, eliminação ou outras providências previstas em lei.</p>
-
-        <h3>9. Crianças e adolescentes</h3>
-        <p>O uso da plataforma por crianças e adolescentes deve observar a legislação aplicável e a proteção de seus melhores interesses. Quando necessário, a participação de pais ou responsáveis deverá ser solicitada.</p>
-
-        <h3>10. Alterações e contato</h3>
-        <p>Esta política poderá ser atualizada quando houver mudanças nas funcionalidades ou no tratamento de dados. O responsável pelo ZAVEN HUB deverá inserir um endereço de contato válido para solicitações sobre privacidade.</p>
-
-        <p class="legal-warning">Antes da publicação, complete os dados de contato e confirme se esta descrição corresponde ao funcionamento real do site, às configurações do Supabase e a todos os serviços utilizados.</p>
-      </div>
-
-      <div class="legal-footer">
-        <span>ZAVEN HUB · DOCUMENTOS INFORMATIVOS</span>
-        <button type="button" class="secondary-btn" id="legalDone">Fechar</button>
-      </div>
-    </div>
-  </section>
-
+  <!-- TELA DE AUTENTICAÇÃO -->
   <section class="auth-screen" id="authScreen" aria-label="Acesso ao ZAVEN HUB">
     <div class="auth-card">
       <a class="brand auth-brand" href="#" aria-label="ZAVEN HUB">
@@ -361,22 +352,25 @@
       <p class="auth-description" id="authDescription">Acesse seu espaço de trabalho ZAVEN.</p>
 
       <form id="authForm" novalidate>
-        <label id="nameField" class="auth-field hidden">Nome
+        <label id="nameField" class="auth-field hidden">
+          Nome
           <input id="authName" type="text" autocomplete="name" maxlength="80" placeholder="Seu nome">
         </label>
-
-        <label class="auth-field">E-mail
+        <label class="auth-field">
+          E-mail
           <input id="authEmail" type="email" autocomplete="email" required maxlength="254" placeholder="voce@exemplo.com">
         </label>
-
-        <label class="auth-field">Senha
+        <label class="auth-field">
+          Senha
           <input id="authPassword" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="Mínimo de 8 caracteres">
         </label>
 
-        <label class="terms-accept hidden" id="termsAcceptField">
-          <input id="acceptTerms" type="checkbox">
-          <span>Li e aceito os <button type="button" data-legal-open="terms">Termos de Uso</button> e a <button type="button" data-legal-open="privacy">Política de Privacidade</button>.</span>
-        </label>
+        <div id="termsAcceptField" class="terms-accept hidden">
+          <label>
+            <input id="acceptTerms" type="checkbox">
+            <span>Li e aceito os <button type="button" data-legal-open="terms">Termos de Uso</button> e a <button type="button" data-legal-open="privacy">Política de Privacidade</button>.</span>
+          </label>
+        </div>
 
         <button class="primary-btn full" id="authSubmit" type="submit">Entrar</button>
       </form>
@@ -388,6 +382,45 @@
       <p class="auth-legal">Autenticação protegida pelo Supabase. Nunca compartilhe sua senha ou códigos de confirmação.</p>
     </div>
   </section>
+
+  <!-- DOCUMENTOS LEGAIS -->
+  <div class="legal-overlay hidden" id="legalOverlay" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
+    <div class="legal-card">
+      <div class="legal-header">
+        <h2 id="legalTitle">Termos de Uso</h2>
+        <button id="closeLegal" class="legal-close" type="button" aria-label="Fechar">×</button>
+      </div>
+      <div class="legal-tabs">
+        <button type="button" data-legal-tab="terms" class="active">Termos de Uso</button>
+        <button type="button" data-legal-tab="privacy">Privacidade</button>
+      </div>
+      <div class="legal-content">
+        <article id="legalTerms">
+          <h3>Termos de Uso — ZAVEN HUB</h3>
+          <p>Ao criar uma conta e utilizar o ZAVEN HUB, você concorda em utilizar os recursos de maneira responsável e legal.</p>
+          <h4>Uso da plataforma</h4>
+          <p>Não utilize a plataforma para atividades ilegais, prejudiciais, tentativas de acesso não autorizado ou violação dos direitos de outras pessoas.</p>
+          <h4>Conta e segurança</h4>
+          <p>Você é responsável por manter a confidencialidade de suas credenciais e por utilizar uma senha segura. Não compartilhe códigos de confirmação.</p>
+          <h4>Disponibilidade</h4>
+          <p>Os recursos podem ser atualizados, modificados ou temporariamente indisponibilizados para manutenção.</p>
+        </article>
+        <article id="legalPrivacy" class="hidden">
+          <h3>Política de Privacidade — ZAVEN HUB</h3>
+          <p>O ZAVEN HUB utiliza o Supabase para autenticação de usuários. Os dados de conta necessários ao login e cadastro são processados pelo serviço.</p>
+          <h4>Dados locais</h4>
+          <p>Alguns recursos, como o bloco de notas, podem armazenar informações no armazenamento local do navegador utilizado.</p>
+          <h4>Senhas geradas</h4>
+          <p>As senhas criadas pela ferramenta de geração são produzidas no próprio navegador e não são enviadas ao Supabase.</p>
+          <h4>Cuidados</h4>
+          <p>Não armazene informações confidenciais, documentos ou dados de terceiros em recursos que não foram projetados para esse fim.</p>
+        </article>
+      </div>
+      <div class="legal-footer">
+        <button class="primary-btn" id="legalDone" type="button">Entendi</button>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast" role="status"></div>
   <script type="module" src="script.js"></script>
